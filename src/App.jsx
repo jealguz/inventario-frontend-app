@@ -3,11 +3,8 @@ import axios from 'axios';
 import ProductForm from './ProductForm';
 import SupplierList from './SupplierList';
 import InventoryHistory from './InventoryHistory';
-import './App.css';
+import './App.css'; // Asegúrate de que este archivo CSS existe y lo tienes para los estilos generales
 
-// ¡NUEVA LÍNEA CLAVE! Define la URL base de tu API aquí.
-// Usará la variable de entorno VITE_API_URL si está definida (en Netlify),
-// de lo contrario, usará 'http://localhost:5000' para desarrollo local.
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 function App() {
@@ -20,8 +17,7 @@ function App() {
   const [editingCell, setEditingCell] = useState(null);
   const [tempCellValue, setTempCellValue] = useState('');
 
-  // NUEVO ESTADO PARA EL TÉRMINO DE BÚSQUEDA
-  const [searchTerm, setSearchTerm] = useState(''); // Estado para el término de búsqueda
+  const [searchTerm, setSearchTerm] = useState('');
 
   const [suppliersForNav, setSuppliersForNav] = useState([]);
   const [suppliersNavLoading, setSuppliersNavLoading] = useState(true);
@@ -29,12 +25,18 @@ function App() {
   const [selectedSupplierId, setSelectedSupplierId] = useState(null);
   const [message, setMessage] = useState('');
 
-  // AJUSTE EN fetchProducts: Ahora acepta un parámetro de búsqueda
+  // ESTADOS PARA LOS NUEVOS MODALES
+  const [showBajaModal, setShowBajaModal] = useState(false);
+  const [showDanadoModal, setShowDanadoModal] = useState(false);
+  const [selectedProductForAction, setSelectedProductForAction] = useState(null); // Producto para dar de baja/dañado
+  const [actionQuantity, setActionQuantity] = useState(''); // Cantidad para baja o dañado
+  const [actionDescription, setActionDescription] = useState(''); // Descripción para baja o dañado
+
   const fetchProducts = useCallback(async (currentSearchTerm = '') => {
     try {
       setLoading(true);
       const response = await axios.get(`${API_BASE_URL}/api/products`, {
-        params: { search: currentSearchTerm } // Envía el término de búsqueda al backend
+        params: { search: currentSearchTerm }
       });
       setProducts(response.data);
       setError(null);
@@ -44,7 +46,7 @@ function App() {
     } finally {
       setLoading(false);
     }
-  }, []); // Sin dependencias aquí, ya que el término de búsqueda se pasa como argumento.
+  }, []);
 
   const fetchSuppliersForNav = useCallback(async () => {
     try {
@@ -66,19 +68,18 @@ function App() {
 
   useEffect(() => {
     if (currentView === 'products' || currentView === 'products_to_order') {
-      // Pasa el searchTerm actual a fetchProducts
       fetchProducts(searchTerm);
     }
-  }, [currentView, selectedSupplierId, searchTerm, fetchProducts]); // Añade searchTerm a las dependencias
+  }, [currentView, selectedSupplierId, searchTerm, fetchProducts]);
 
   const handleProductAdded = (newProduct) => {
-    fetchProducts(searchTerm); // Vuelve a cargar con el término de búsqueda actual
+    fetchProducts(searchTerm);
     setShowProductForm(false);
     setProductToEdit(null);
   };
 
   const handleProductUpdated = (updatedProduct) => {
-    fetchProducts(searchTerm); // Vuelve a cargar con el término de búsqueda actual
+    fetchProducts(searchTerm);
     setShowProductForm(false);
     setProductToEdit(null);
   };
@@ -87,12 +88,13 @@ function App() {
     if (window.confirm('¿Estás seguro de que quieres eliminar este producto?')) {
       try {
         await axios.delete(`${API_BASE_URL}/api/products/${productId}`);
-        // No es necesario filtrar aquí, fetchProducts recargará la lista
-        fetchProducts(searchTerm); // Recarga la lista para reflejar el cambio y el filtro
-        console.log(`Producto con ID ${productId} eliminado.`);
+        fetchProducts(searchTerm);
+        setMessage(`Producto con ID ${productId} eliminado.`);
       } catch (err) {
         console.error("Error al eliminar el producto:", err.response ? err.response.data : err.message);
-        alert('Error al eliminar el producto.');
+        setError('Error al eliminar el producto.');
+      } finally {
+        setTimeout(() => { setMessage(''); setError(''); }, 5000);
       }
     }
   };
@@ -127,7 +129,7 @@ function App() {
       if (isNaN(parsedValue)) {
         alert('Por favor, ingresa un número válido.');
         setEditingCell(null);
-        fetchProducts(searchTerm); // Recarga para restaurar el valor original si no es válido
+        fetchProducts(searchTerm);
         return;
       }
 
@@ -137,24 +139,23 @@ function App() {
       }
 
       let updateData = { ...productToUpdate, [fieldName]: parsedValue };
-      // Recalcular stock_maximo y cantidad_solicitada si stock_minimo o inventario_actual cambian
       if (fieldName === 'stock_minimo') {
         updateData.stock_maximo = Math.ceil(parsedValue * 1.30);
         updateData.cantidad_solicitada = Math.max(0, updateData.stock_maximo - updateData.inventario_actual);
       } else if (fieldName === 'inventario_actual') {
         updateData.cantidad_solicitada = Math.max(0, updateData.stock_maximo - parsedValue);
       }
-      delete updateData.Supplier; // Eliminar la relación de proveedor para evitar errores en el PUT
+      delete updateData.Supplier;
 
       await axios.put(`${API_BASE_URL}/api/products/${productId}`, updateData);
 
-      fetchProducts(searchTerm); // Recarga para reflejar el cambio y el filtro
+      fetchProducts(searchTerm);
       setEditingCell(null);
       setMessage('¡Producto actualizado exitosamente!');
     } catch (err) {
       console.error("Error al actualizar el producto en línea:", err.response ? err.response.data : err.message);
       setError('Error al guardar el cambio. Verifica que el valor sea válido y el backend esté funcionando.');
-      fetchProducts(searchTerm); // Recarga para restaurar el valor original en caso de error
+      fetchProducts(searchTerm);
       setEditingCell(null);
     } finally {
       setTimeout(() => {
@@ -173,7 +174,6 @@ function App() {
       e.target.blur();
     } else if (e.key === 'Escape') {
       setEditingCell(null);
-      // Restaurar el valor original al cancelar la edición
       setTempCellValue(products.find(p => p.id === productId)?.[fieldName] || '');
     }
   };
@@ -184,7 +184,7 @@ function App() {
         setLoading(true);
         await axios.post(`${API_BASE_URL}/api/products/activate-high-season`);
         setMessage('¡Temporada alta activada y productos ajustados!');
-        await fetchProducts(searchTerm); // Recarga con el término de búsqueda actual
+        await fetchProducts(searchTerm);
       } catch (err) {
         console.error("Error al activar temporada alta:", err.response ? err.response.data : err.message);
         setError('Error al activar la temporada alta.');
@@ -201,7 +201,7 @@ function App() {
         setLoading(true);
         await axios.post(`${API_BASE_URL}/api/products/deactivate-high-season`);
         setMessage('¡Temporada alta desactivada y productos restaurados!');
-        await fetchProducts(searchTerm); // Recarga con el término de búsqueda actual
+        await fetchProducts(searchTerm);
       } catch (err) {
         console.error("Error al desactivar temporada alta:", err.response ? err.response.data : err.message);
         setError('Error al desactivar la temporada alta.');
@@ -216,7 +216,98 @@ function App() {
     window.print();
   };
 
-  // El filtrado por proveedor se mantiene, pero ahora se aplica sobre los resultados de la búsqueda
+  // Lógica para los modales de "Dar de Baja" y "Producto Dañado"
+  const openBajaModal = (product) => {
+    setSelectedProductForAction(product);
+    setActionQuantity(''); // Reset quantity
+    setActionDescription(''); // Reset description
+    setShowBajaModal(true);
+  };
+
+  const closeBajaModal = () => {
+    setShowBajaModal(false);
+    setSelectedProductForAction(null);
+  };
+
+  const submitBaja = async () => {
+    if (!selectedProductForAction || !actionQuantity) {
+      alert('Por favor, ingresa una cantidad válida.');
+      return;
+    }
+    const quantity = parseInt(actionQuantity);
+    if (isNaN(quantity) || quantity <= 0) {
+      alert('La cantidad debe ser un número positivo.');
+      return;
+    }
+    if (quantity > selectedProductForAction.inventario_actual) {
+      alert('La cantidad a dar de baja no puede ser mayor que el inventario actual.');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      await axios.post(`${API_BASE_URL}/api/products/${selectedProductForAction.id}/baja`, {
+        quantity,
+        description: actionDescription,
+      });
+      setMessage(`¡${quantity} unidades de "${selectedProductForAction.descripcion}" dadas de baja exitosamente!`);
+      fetchProducts(searchTerm);
+      closeBajaModal();
+    } catch (err) {
+      console.error("Error al dar de baja el producto:", err.response ? err.response.data : err.message);
+      setError(`Error al dar de baja: ${err.response?.data?.error || err.message}`);
+    } finally {
+      setLoading(false);
+      setTimeout(() => { setMessage(''); setError(''); }, 5000);
+    }
+  };
+
+  const openDanadoModal = (product) => {
+    setSelectedProductForAction(product);
+    setActionQuantity(''); // Reset quantity
+    setActionDescription(''); // Reset description
+    setShowDanadoModal(true);
+  };
+
+  const closeDanadoModal = () => {
+    setShowDanadoModal(false);
+    setSelectedProductForAction(null);
+  };
+
+  const submitDanado = async () => {
+    if (!selectedProductForAction || !actionQuantity) {
+      alert('Por favor, ingresa una cantidad válida.');
+      return;
+    }
+    const quantity = parseInt(actionQuantity);
+    if (isNaN(quantity) || quantity <= 0) {
+      alert('La cantidad debe ser un número positivo.');
+      return;
+    }
+    if (quantity > selectedProductForAction.inventario_actual) {
+      alert('La cantidad de productos dañados no puede ser mayor que el inventario actual.');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      await axios.post(`${API_BASE_URL}/api/products/${selectedProductForAction.id}/danado`, {
+        quantity,
+        description: actionDescription,
+      });
+      setMessage(`¡${quantity} unidades de "${selectedProductForAction.descripcion}" marcadas como dañadas y dadas de baja!`);
+      fetchProducts(searchTerm);
+      closeDanadoModal();
+    } catch (err) {
+      console.error("Error al marcar producto como dañado:", err.response ? err.response.data : err.message);
+      setError(`Error al marcar como dañado: ${err.response?.data?.error || err.message}`);
+    } finally {
+      setLoading(false);
+      setTimeout(() => { setMessage(''); setError(''); }, 5000);
+    }
+  };
+
+
   const productsToDisplay = selectedSupplierId
     ? products.filter(product => product.supplierId === selectedSupplierId)
     : products;
@@ -225,7 +316,7 @@ function App() {
     ? suppliersForNav.find(s => s.id === selectedSupplierId)?.name || 'Desconocido'
     : 'Todos los Productos';
 
-  const productsToOrder = products.filter(product => product.cantidad_solicitada > 0); // Esto debería seguir operando sobre 'products' (resultado de la búsqueda o todos)
+  const productsToOrder = products.filter(product => product.cantidad_solicitada > 0);
 
   return (
     <div className="App">
@@ -270,7 +361,7 @@ function App() {
             setShowProductForm(false);
             setProductToEdit(null);
             setSelectedSupplierId(null);
-            setSearchTerm(''); // Limpiar búsqueda al volver a "Todos los Productos"
+            setSearchTerm('');
           }}
         >
           Todos los Productos
@@ -283,7 +374,7 @@ function App() {
             setShowProductForm(false);
             setProductToEdit(null);
             setSelectedSupplierId(null);
-            setSearchTerm(''); // Limpiar búsqueda
+            setSearchTerm('');
           }}
         >
           Productos Pendientes de Compra
@@ -296,7 +387,7 @@ function App() {
             setShowProductForm(false);
             setProductToEdit(null);
             setSelectedSupplierId(null);
-            setSearchTerm(''); // Limpiar búsqueda
+            setSearchTerm('');
           }}
         >
           Historial de Movimientos
@@ -316,7 +407,7 @@ function App() {
                 setShowProductForm(false);
                 setProductToEdit(null);
                 setSelectedSupplierId(supplier.id);
-                setSearchTerm(''); // Limpiar búsqueda al filtrar por proveedor
+                setSearchTerm('');
               }}
             >
               {supplier.name}
@@ -328,7 +419,7 @@ function App() {
           className={currentView === 'suppliers' ? 'nav-button active' : 'nav-button'}
           onClick={() => {
             setCurrentView('suppliers');
-            setSearchTerm(''); // Limpiar búsqueda
+            setSearchTerm('');
           }}
         >
           Gestión de Proveedores
@@ -351,7 +442,7 @@ function App() {
                 onProductUpdated={handleProductUpdated}
                 onCancelEdit={handleCancelProductEdit}
                 suppliers={suppliersForNav}
-                API_BASE_URL={API_BASE_URL} // Pasa la URL base al formulario si lo necesita
+                API_BASE_URL={API_BASE_URL}
               />
             )}
 
@@ -359,7 +450,6 @@ function App() {
               <>
                 <h2>Lista de Productos - {selectedSupplierName}</h2>
 
-                {/* NUEVO: CAMPO DE BÚSQUEDA */}
                 <div className="search-bar-container">
                   <input
                     type="text"
@@ -427,7 +517,7 @@ function App() {
                               <input
                                 type="number"
                                 value={tempCellValue}
-                                onChange={handleChange}
+                                onChange={e => setTempCellValue(e.target.value)}
                                 onBlur={() => handleBlur(product.id, 'inventario_actual')}
                                 onKeyDown={(e) => handleKeyDown(e, product.id, 'inventario_actual')}
                                 autoFocus
@@ -450,6 +540,19 @@ function App() {
                               onClick={() => handleDeleteProduct(product.id)}
                             >
                               Eliminar
+                            </button>
+                            {/* NUEVOS BOTONES PARA MODALES */}
+                            <button
+                              className="action-button baja-button"
+                              onClick={() => openBajaModal(product)}
+                            >
+                              Dar de Baja
+                            </button>
+                            <button
+                              className="action-button danado-button"
+                              onClick={() => openDanadoModal(product)}
+                            >
+                              Dañado
                             </button>
                           </td>
                         </tr>
@@ -509,6 +612,94 @@ function App() {
           <InventoryHistory API_BASE_URL={API_BASE_URL} />
         )}
       </main>
+
+      {/* MODAL PARA DAR DE BAJA */}
+      {showBajaModal && selectedProductForAction && (
+        <div className="modal-overlay" style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex',
+          justifyContent: 'center', alignItems: 'center', zIndex: 1000
+        }}>
+          <div className="modal-content" style={{
+            backgroundColor: 'white', padding: '30px', borderRadius: '8px',
+            maxWidth: '500px', width: '90%', boxShadow: '0 4px 8px rgba(0,0,0,0.2)',
+            display: 'flex', flexDirection: 'column', gap: '15px'
+          }}>
+            <h3>Dar de Baja: {selectedProductForAction.descripcion}</h3>
+            <p>Inventario Actual: {selectedProductForAction.inventario_actual}</p>
+            <label>
+              Cantidad a dar de baja:
+              <input
+                type="number"
+                value={actionQuantity}
+                onChange={(e) => setActionQuantity(e.target.value)}
+                min="1"
+                max={selectedProductForAction.inventario_actual}
+                className="modal-input"
+                style={{ width: '100%', padding: '8px', margin: '5px 0' }}
+              />
+            </label>
+            <label>
+              Motivo (opcional):
+              <textarea
+                value={actionDescription}
+                onChange={(e) => setActionDescription(e.target.value)}
+                rows="3"
+                className="modal-textarea"
+                style={{ width: '100%', padding: '8px', margin: '5px 0' }}
+              ></textarea>
+            </label>
+            <div className="modal-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button onClick={closeBajaModal} className="button-cancel">Cancelar</button>
+              <button onClick={submitBaja} className="button-confirm">Confirmar Baja</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL PARA PRODUCTO DAÑADO */}
+      {showDanadoModal && selectedProductForAction && (
+        <div className="modal-overlay" style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex',
+          justifyContent: 'center', alignItems: 'center', zIndex: 1000
+        }}>
+          <div className="modal-content" style={{
+            backgroundColor: 'white', padding: '30px', borderRadius: '8px',
+            maxWidth: '500px', width: '90%', boxShadow: '0 4px 8px rgba(0,0,0,0.2)',
+            display: 'flex', flexDirection: 'column', gap: '15px'
+          }}>
+            <h3>Marcar como Dañado: {selectedProductForAction.descripcion}</h3>
+            <p>Inventario Actual: {selectedProductForAction.inventario_actual}</p>
+            <label>
+              Cantidad de unidades dañadas:
+              <input
+                type="number"
+                value={actionQuantity}
+                onChange={(e) => setActionQuantity(e.target.value)}
+                min="1"
+                max={selectedProductForAction.inventario_actual}
+                className="modal-input"
+                style={{ width: '100%', padding: '8px', margin: '5px 0' }}
+              />
+            </label>
+            <label>
+              Descripción del daño (opcional):
+              <textarea
+                value={actionDescription}
+                onChange={(e) => setActionDescription(e.target.value)}
+                rows="3"
+                className="modal-textarea"
+                style={{ width: '100%', padding: '8px', margin: '5px 0' }}
+              ></textarea>
+            </label>
+            <div className="modal-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button onClick={closeDanadoModal} className="button-cancel">Cancelar</button>
+              <button onClick={submitDanado} className="button-confirm">Confirmar Daño</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
