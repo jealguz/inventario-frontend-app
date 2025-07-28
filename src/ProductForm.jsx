@@ -2,14 +2,14 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './ProductForm.css';
 
-// AJUSTE CLAVE: Añadir API_BASE_URL y categories a las props desestructuradas
-function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancelEdit, API_BASE_URL, categories }) {
+// AJUSTE CLAVE: Añadir defaultCategory a las props desestructuradas
+function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancelEdit, API_BASE_URL, categories, defaultCategory }) {
   const initialFormState = {
     referencia_articulo: '',
     descripcion: '',
     unidad: '',
     presentacion: '',
-    category: '', // AÑADIDO: Nuevo campo para la categoría
+    category: defaultCategory || '', // AÑADIDO: Usa defaultCategory si está presente
     stock_minimo_base: 0,
     stock_minimo: 0,
     stock_maximo: 0,
@@ -27,16 +27,19 @@ function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancel
 
   useEffect(() => {
     let currentData = productToEdit
-      ? { 
-          ...productToEdit, 
-          supplierId: productToEdit.supplierId || '', 
+      ? {
+          ...productToEdit,
+          supplierId: productToEdit.supplierId || '',
           stock_minimo_base: productToEdit.stock_minimo_base || productToEdit.stock_minimo || 0,
-          category: productToEdit.category || '', // AÑADIDO: Rellenar categoría al editar
+          category: productToEdit.category || '', // Rellenar categoría al editar
         }
-      : initialFormState;
+      : {
+          ...initialFormState,
+          category: defaultCategory || initialFormState.category, // Si no se está editando, usar defaultCategory
+        };
 
     setFormData(currentData);
-  }, [productToEdit]); 
+  }, [productToEdit, defaultCategory]); // Añadir defaultCategory como dependencia
 
   useEffect(() => {
     const fetchSuppliers = async () => {
@@ -86,7 +89,7 @@ function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancel
       setError('Por favor, selecciona un proveedor.');
       return;
     }
-    if (!formData.category) { // AÑADIDO: Validar que se seleccione una categoría
+    if (!formData.category) {
       setError('Por favor, selecciona una categoría.');
       return;
     }
@@ -97,7 +100,7 @@ function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancel
         delete dataToSend.Supplier;
       }
       if (!productToEdit && dataToSend.id) {
-          delete dataToSend.id;
+        delete dataToSend.id;
       }
 
       let response;
@@ -109,19 +112,23 @@ function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancel
         response = await axios.post(`${API_BASE_URL}/api/products`, dataToSend);
         if (onProductAdded) onProductAdded(response.data);
         setMessage('Producto añadido con éxito!');
-        setFormData(initialFormState);
+        // Reiniciar el formulario después de añadir, pero mantener la defaultCategory si aplica
+        setFormData(prev => ({
+          ...initialFormState,
+          category: defaultCategory || initialFormState.category // Mantener la categoría predeterminada
+        }));
       }
       console.log('Respuesta de la API:', response.data);
     } catch (err) {
       console.error("Error al guardar el producto:", err.response ? err.response.data : err.message);
       setError(err.response && err.response.data && err.response.data.error
-                  ? err.response.data.error
-                  : 'Error al guardar el producto.');
+        ? err.response.data.error
+        : 'Error al guardar el producto.');
     } finally {
-        setTimeout(() => {
-            setMessage('');
-            setError('');
-        }, 3000);
+      setTimeout(() => {
+        setMessage('');
+        setError('');
+      }, 3000);
     }
   };
 
@@ -178,7 +185,7 @@ function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancel
           />
         </div>
 
-        {/* AÑADIDO: Campo de selección de categoría */}
+        {/* CAMBIOS CLAVE: Campo de selección de categoría */}
         <div className="form-group">
           <label htmlFor="category">Categoría:</label>
           <select
@@ -187,13 +194,21 @@ function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancel
             value={formData.category}
             onChange={handleChange}
             required
+            disabled={!!defaultCategory && !productToEdit} // Deshabilita si hay defaultCategory y no se está editando
           >
-            <option value="">Selecciona una categoría</option>
-            {categories.map((cat) => (
-              <option key={cat.value} value={cat.value}>
-                {cat.name}
-              </option>
-            ))}
+            {/* Opción predeterminada */}
+            {!defaultCategory && <option value="">Selecciona una categoría</option>}
+            
+            {/* Mapea las categorías. Si hay una defaultCategory, solo muestra esa opción y la selecciona */}
+            {defaultCategory && !productToEdit ? (
+              <option value={defaultCategory}>{categories.find(c => c.value === defaultCategory)?.name || defaultCategory}</option>
+            ) : (
+              categories.map((cat) => (
+                <option key={cat.value} value={cat.value}>
+                  {cat.name}
+                </option>
+              ))
+            )}
           </select>
         </div>
 
