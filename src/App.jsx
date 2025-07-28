@@ -8,30 +8,32 @@ import './App.css'; // Asegúrate de que este archivo CSS existe y lo tienes par
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 function App() {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [showProductForm, setShowProductForm] = useState(false);
-  const [productToEdit, setProductToEdit] = useState(null);
-  const [currentView, setCurrentView] = useState('products'); // 'products', 'bar_products', 'products_to_order', 'history', 'suppliers'
-  const [editingCell, setEditingCell] = useState(null);
-  const [tempCellValue, setTempCellValue] = useState('');
+  // --- Estados de la aplicación ---
+  const [products, setProducts] = useState([]); // Almacena la lista de productos
+  const [loading, setLoading] = useState(true); // Indica si los datos están cargando
+  const [error, setError] = useState(null); // Almacena mensajes de error
+  const [showProductForm, setShowProductForm] = useState(false); // Controla la visibilidad del formulario de producto
+  const [productToEdit, setProductToEdit] = useState(null); // Almacena el producto a editar
+  const [currentView, setCurrentView] = useState('products'); // Controla la vista actual: 'products', 'bar_products', 'products_to_order', 'history', 'suppliers'
+  const [editingCell, setEditingCell] = useState(null); // Estado para la edición de celdas en línea (productoId, fieldName)
+  const [tempCellValue, setTempCellValue] = useState(''); // Valor temporal para la celda en edición
 
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState(null); 
+  const [searchTerm, setSearchTerm] = useState(''); // Término de búsqueda para filtrar productos
+  const [selectedCategory, setSelectedCategory] = useState(null); // Categoría seleccionada para filtrar
 
-  const [suppliersForNav, setSuppliersForNav] = useState([]);
-  const [suppliersNavLoading, setSuppliersNavLoading] = useState(true);
-  const [suppliersNavError, setSuppliersNavError] = useState(null);
-  const [selectedSupplierId, setSelectedSupplierId] = useState(null);
-  const [message, setMessage] = useState('');
+  const [suppliersForNav, setSuppliersForNav] = useState([]); // Lista de proveedores para la navegación
+  const [suppliersNavLoading, setSuppliersNavLoading] = useState(true); // Indica si los proveedores están cargando
+  const [suppliersNavError, setSuppliersNavError] = useState(null); // Errores al cargar proveedores
+  const [selectedSupplierId, setSelectedSupplierId] = useState(null); // ID del proveedor seleccionado para filtrar
+  const [message, setMessage] = useState(''); // Mensajes de éxito para el usuario
 
-  const [showBajaModal, setShowBajaModal] = useState(false);
-  const [showDanadoModal, setShowDanadoModal] = useState(false);
-  const [selectedProductForAction, setSelectedProductForAction] = useState(null);
-  const [actionQuantity, setActionQuantity] = useState('');
-  const [actionDescription, setActionDescription] = useState('');
+  const [showBajaModal, setShowBajaModal] = useState(false); // Controla la visibilidad del modal "Dar de Baja"
+  const [showDanadoModal, setShowDanadoModal] = useState(false); // Controla la visibilidad del modal "Dañado"
+  const [selectedProductForAction, setSelectedProductForAction] = useState(null); // Producto seleccionado para la acción de baja o dañado
+  const [actionQuantity, setActionQuantity] = useState(''); // Cantidad para la acción de baja o dañado
+  const [actionDescription, setActionDescription] = useState(''); // Descripción/Motivo para la acción
 
+  // Definición de categorías disponibles
   const categories = [
     { name: 'Todos los Productos', value: null },
     { name: 'Bar', value: 'Bar' },
@@ -42,6 +44,14 @@ function App() {
     { name: 'Oficina', value: 'Oficina' },
   ];
 
+  // --- Funciones de Fetch de Datos ---
+
+  /**
+   * `fetchProducts`
+   * Obtiene la lista de productos desde la API, aplicando filtros de búsqueda, categoría y proveedor.
+   * Utiliza `useCallback` para memorizar la función y evitar recreaciones innecesarias,
+   * lo cual es bueno para optimizaciones de rendimiento y dependencias de `useEffect`.
+   */
   const fetchProducts = useCallback(async (currentSearchTerm = '', currentCategory = null, currentSupplierId = null) => {
     try {
       setLoading(true);
@@ -53,7 +63,7 @@ function App() {
         params.supplierId = currentSupplierId;
       }
       const response = await axios.get(`${API_BASE_URL}/api/products`, {
-        params: params 
+        params: params
       });
       setProducts(response.data);
       setError(null);
@@ -63,8 +73,13 @@ function App() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, []); // Dependencias vacías, ya que los parámetros se pasan directamente
 
+  /**
+   * `fetchSuppliersForNav`
+   * Obtiene la lista de proveedores para ser utilizada en la navegación/filtros.
+   * También utiliza `useCallback`.
+   */
   const fetchSuppliersForNav = useCallback(async () => {
     try {
       setSuppliersNavLoading(true);
@@ -79,34 +94,40 @@ function App() {
     }
   }, []);
 
+  // --- Efectos (useEffect) ---
+
+  // Efecto para cargar los proveedores al inicio de la aplicación
   useEffect(() => {
     fetchSuppliersForNav();
   }, [fetchSuppliersForNav]);
 
+  // Efecto principal para cargar productos cuando cambian la vista, filtros o término de búsqueda
   useEffect(() => {
-    // Lógica para determinar qué productos cargar en cada vista
     let categoryFilter = selectedCategory;
     let supplierFilter = selectedSupplierId;
 
     if (currentView === 'bar_products') {
-      categoryFilter = 'Bar'; // Forzar categoría 'Bar' para esta vista
-      supplierFilter = null; // Reiniciar filtro de proveedor para la vista 'Bar' por ahora
-                               // Si quieres filtrar proveedores específicos del bar, habría que ajustar
-                               // la lógica aquí o en fetchProducts para aceptar un array de IDs de proveedor.
+      categoryFilter = 'Bar'; // Forzar categoría 'Bar' para esta vista específica
+      supplierFilter = null; // Reiniciar filtro de proveedor para la vista 'Bar'
     } else if (currentView === 'products_to_order' || currentView === 'products') {
       // Las vistas 'products' y 'products_to_order' usan los filtros seleccionados
-      // a menos que ya se haya seleccionado una categoría específica
       if (selectedCategory === null && selectedSupplierId === null && currentView === 'products') {
-        categoryFilter = null; // Mostrar todos los productos si no hay filtro de categoría ni proveedor
+        categoryFilter = null; // Mostrar todos los productos si no hay filtro de categoría ni proveedor en la vista 'products'
       }
     } else {
-      // Para otras vistas como 'history' o 'suppliers', no se cargan productos
+      // Para otras vistas como 'history' o 'suppliers', no se cargan productos, así que se sale.
       return;
     }
-    
-    fetchProducts(searchTerm, categoryFilter, supplierFilter);
-  }, [currentView, selectedSupplierId, searchTerm, selectedCategory, fetchProducts]);
 
+    fetchProducts(searchTerm, categoryFilter, supplierFilter);
+  }, [currentView, selectedSupplierId, searchTerm, selectedCategory, fetchProducts]); // Dependencias del efecto
+
+  // --- Manejadores de Eventos y Lógica de Negocio ---
+
+  /**
+   * `handleProductAdded`
+   * Se ejecuta cuando se añade un nuevo producto. Refresca la lista de productos.
+   */
   const handleProductAdded = (newProduct) => {
     // Al añadir un producto, refrescar la vista actual (con sus filtros)
     if (currentView === 'bar_products') {
@@ -118,6 +139,10 @@ function App() {
     setProductToEdit(null);
   };
 
+  /**
+   * `handleProductUpdated`
+   * Se ejecuta cuando se actualiza un producto. Refresca la lista de productos.
+   */
   const handleProductUpdated = (updatedProduct) => {
     // Al actualizar un producto, refrescar la vista actual (con sus filtros)
     if (currentView === 'bar_products') {
@@ -129,6 +154,10 @@ function App() {
     setProductToEdit(null);
   };
 
+  /**
+   * `handleDeleteProduct`
+   * Maneja la eliminación de un producto. Pide confirmación y luego llama a la API.
+   */
   const handleDeleteProduct = async (productId) => {
     if (window.confirm('¿Estás seguro de que quieres eliminar este producto?')) {
       try {
@@ -144,24 +173,37 @@ function App() {
         console.error("Error al eliminar el producto:", err.response ? err.response.data : err.message);
         setError('Error al eliminar el producto.');
       } finally {
-        setTimeout(() => { setMessage(''); setError(''); }, 5000);
+        setTimeout(() => { setMessage(''); setError(''); }, 5000); // Limpia mensajes después de 5 segundos
       }
     }
   };
 
+  /**
+   * `handleEditProduct`
+   * Prepara el formulario para editar un producto existente.
+   */
   const handleEditProduct = (product) => {
     setProductToEdit(product);
     setShowProductForm(true);
-    setEditingCell(null);
+    setEditingCell(null); // Asegura que no haya celdas en edición cuando se abre el formulario
   };
 
+  /**
+   * `handleCancelProductEdit`
+   * Cancela la edición de un producto y cierra el formulario.
+   */
   const handleCancelProductEdit = () => {
     setProductToEdit(null);
     setShowProductForm(false);
   };
 
+  // Campos que pueden ser editados directamente en la tabla
   const editableFields = ['stock_minimo', 'inventario_actual'];
 
+  /**
+   * `handleDoubleClick`
+   * Activa la edición en línea de una celda al hacer doble clic.
+   */
   const handleDoubleClick = (productId, fieldName, currentValue) => {
     if (editableFields.includes(fieldName)) {
       setEditingCell({ productId, fieldName });
@@ -169,10 +211,19 @@ function App() {
     }
   };
 
+  /**
+   * `handleChange`
+   * Actualiza el valor temporal de la celda mientras se edita.
+   */
   const handleChange = (e) => {
     setTempCellValue(e.target.value);
   };
 
+  /**
+   * `handleSaveInlineEdit`
+   * Guarda los cambios de una edición en línea en la base de datos.
+   * Calcula `stock_maximo` y `cantidad_solicitada` automáticamente.
+   */
   const handleSaveInlineEdit = async (productId, fieldName, newValue) => {
     try {
       const parsedValue = parseInt(newValue);
@@ -195,12 +246,12 @@ function App() {
 
       let updateData = { ...productToUpdate, [fieldName]: parsedValue };
       if (fieldName === 'stock_minimo') {
-        updateData.stock_maximo = Math.ceil(parsedValue * 1.30);
+        updateData.stock_maximo = Math.ceil(parsedValue * 1.30); // Calcula stock_maximo basado en stock_minimo
         updateData.cantidad_solicitada = Math.max(0, updateData.stock_maximo - updateData.inventario_actual);
       } else if (fieldName === 'inventario_actual') {
-        updateData.cantidad_solicitada = Math.max(0, updateData.stock_maximo - parsedValue);
+        updateData.cantidad_solicitada = Math.max(0, updateData.stock_maximo - parsedValue); // Recalcula cantidad_solicitada
       }
-      delete updateData.Supplier;
+      delete updateData.Supplier; // Elimina el objeto Supplier para evitar problemas en el PUT
 
       await axios.put(`${API_BASE_URL}/api/products/${productId}`, updateData);
 
@@ -230,19 +281,32 @@ function App() {
     }
   };
 
+  /**
+   * `handleBlur`
+   * Se activa cuando la celda editable pierde el foco. Guarda el cambio.
+   */
   const handleBlur = (productId, fieldName) => {
     handleSaveInlineEdit(productId, fieldName, tempCellValue);
   };
 
+  /**
+   * `handleKeyDown`
+   * Maneja las pulsaciones de teclado en la celda editable.
+   * Enter guarda, Escape cancela la edición.
+   */
   const handleKeyDown = (e, productId, fieldName) => {
     if (e.key === 'Enter') {
-      e.target.blur();
+      e.target.blur(); // Simula un blur para activar handleBlur y guardar
     } else if (e.key === 'Escape') {
-      setEditingCell(null);
-      setTempCellValue(products.find(p => p.id === productId)?.[fieldName] || '');
+      setEditingCell(null); // Cancela la edición
+      setTempCellValue(products.find(p => p.id === productId)?.[fieldName] || ''); // Restaura el valor original
     }
   };
 
+  /**
+   * `handleActivateHighSeason`
+   * Activa la temporada alta, aumentando el stock mínimo de todos los productos en un 30%.
+   */
   const handleActivateHighSeason = async () => {
     if (window.confirm('¿Estás seguro de que quieres activar la temporada alta (aumentar Stock Mínimo en 30% para todos los productos)? Esto también ajustará el Stock Máximo y la Cantidad Solicitada.')) {
       try {
@@ -265,6 +329,10 @@ function App() {
     }
   };
 
+  /**
+   * `handleDeactivateHighSeason`
+   * Desactiva la temporada alta, restaurando el stock mínimo a sus valores base.
+   */
   const handleDeactivateHighSeason = async () => {
     if (window.confirm('¿Estás seguro de que quieres desactivar la temporada alta (restaurar Stock Mínimo a valores base para todos los productos)? Esto también ajustará el Stock Máximo y la Cantidad Solicitada.')) {
       try {
@@ -287,10 +355,18 @@ function App() {
     }
   };
 
+  /**
+   * `handlePrint`
+   * Llama a la función de impresión del navegador.
+   */
   const handlePrint = () => {
     window.print();
   };
 
+  /**
+   * `openBajaModal`
+   * Abre el modal para dar de baja un producto.
+   */
   const openBajaModal = (product) => {
     setSelectedProductForAction(product);
     setActionQuantity('');
@@ -298,11 +374,20 @@ function App() {
     setShowBajaModal(true);
   };
 
+  /**
+   * `closeBajaModal`
+   * Cierra el modal "Dar de Baja".
+   */
   const closeBajaModal = () => {
     setShowBajaModal(false);
     setSelectedProductForAction(null);
   };
 
+  /**
+   * `submitBaja`
+   * Envía la solicitud para dar de baja un producto a la API.
+   * Realiza validaciones de cantidad.
+   */
   const submitBaja = async () => {
     if (!selectedProductForAction || !actionQuantity) {
       alert('Por favor, ingresa una cantidad válida.');
@@ -341,6 +426,10 @@ function App() {
     }
   };
 
+  /**
+   * `openDanadoModal`
+   * Abre el modal para marcar un producto como dañado.
+   */
   const openDanadoModal = (product) => {
     setSelectedProductForAction(product);
     setActionQuantity('');
@@ -348,11 +437,20 @@ function App() {
     setShowDanadoModal(true);
   };
 
+  /**
+   * `closeDanadoModal`
+   * Cierra el modal "Dañado".
+   */
   const closeDanadoModal = () => {
     setShowDanadoModal(false);
     setSelectedProductForAction(null);
   };
 
+  /**
+   * `submitDanado`
+   * Envía la solicitud para marcar un producto como dañado a la API.
+   * Realiza validaciones de cantidad.
+   */
   const submitDanado = async () => {
     if (!selectedProductForAction || !actionQuantity) {
       alert('Por favor, ingresa una cantidad válida.');
@@ -391,12 +489,12 @@ function App() {
     }
   };
 
-  // Filtra los productos para mostrar según la vista actual
+  // --- Lógica de filtrado de productos para mostrar ---
   const productsToDisplay = products.filter(product => {
-    const matchesSearch = searchTerm === '' || 
-                          product.referencia_articulo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          product.descripcion.toLowerCase().includes(searchTerm.toLowerCase());
-    
+    const matchesSearch = searchTerm === '' ||
+      product.referencia_articulo.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      product.descripcion.toLowerCase().includes(searchTerm.toLowerCase());
+
     let matchesCategory = true;
     if (currentView === 'bar_products') {
       matchesCategory = product.category === 'Bar';
@@ -408,42 +506,48 @@ function App() {
     if (currentView !== 'bar_products' && selectedSupplierId !== null) { // Los proveedores solo se filtran en la vista general de productos
       matchesSupplier = product.supplierId === selectedSupplierId;
     }
-    
+
     return matchesSearch && matchesCategory && matchesSupplier;
   });
 
+  // Obtiene el nombre del proveedor seleccionado para mostrar en el título
   const selectedSupplierName = selectedSupplierId
     ? suppliersForNav.find(s => s.id === selectedSupplierId)?.name || 'Desconocido'
     : 'Todos los Productos';
 
+  // Filtra los productos que necesitan ser ordenados (cantidad_solicitada > 0)
   const productsToOrder = products.filter(product => product.cantidad_solicitada > 0);
 
+  // --- Renderizado del Componente ---
   return (
     <div className="App">
       <header className="App-header">
         <h1>Inventario Restaurante</h1>
       </header>
 
+      {/* Mensajes de error y éxito */}
       {error && <p className="error-message">{error}</p>}
       {message && <p className="success-message">{message}</p>}
 
+      {/* Botones de Temporada Alta/Baja */}
       <div className="button-group-top">
         <button
           onClick={handleActivateHighSeason}
           className="seasonal-button high-season-button"
-          disabled={loading}
+          disabled={loading} // Deshabilita el botón mientras se carga
         >
           Activar Temporada Alta (+30% Stock Mínimo)
         </button>
         <button
           onClick={handleDeactivateHighSeason}
           className="seasonal-button low-season-button"
-          disabled={loading}
+          disabled={loading} // Deshabilita el botón mientras se carga
         >
           Desactivar Temporada Alta (Volver a Stock Base)
         </button>
       </div>
 
+      {/* Botón de Imprimir/Guardar PDF */}
       <div className="print-button-container">
         <button
           onClick={handlePrint}
@@ -453,7 +557,9 @@ function App() {
         </button>
       </div>
 
+      {/* Barra de Navegación Principal */}
       <nav className="main-nav">
+        {/* Botón "Todos los Productos" */}
         <button
           className={currentView === 'products' && !selectedSupplierId && !selectedCategory ? 'nav-button active' : 'nav-button'}
           onClick={() => {
@@ -501,6 +607,7 @@ function App() {
           </button>
         ))}
 
+        {/* Botón "Productos Pendientes de Compra" */}
         <button
           className={currentView === 'products_to_order' ? 'nav-button active' : 'nav-button'}
           onClick={() => {
@@ -515,6 +622,7 @@ function App() {
           Productos Pendientes de Compra
         </button>
 
+        {/* Botón "Historial de Movimientos" */}
         <button
           className={currentView === 'history' ? 'nav-button active' : 'nav-button'}
           onClick={() => {
@@ -529,6 +637,7 @@ function App() {
           Historial de Movimientos
         </button>
 
+        {/* Botones de Proveedor (solo visibles en la vista de 'products' general) */}
         {suppliersNavLoading ? (
           <span className="nav-loading">Cargando proveedores...</span>
         ) : suppliersNavError ? (
@@ -553,6 +662,7 @@ function App() {
           ))
         )}
 
+        {/* Botón "Gestión de Proveedores" */}
         <button
           className={currentView === 'suppliers' ? 'nav-button active' : 'nav-button'}
           onClick={() => {
@@ -570,12 +680,14 @@ function App() {
         {/* Renderizado condicional para la vista de Productos General y la vista de Bar */}
         {(currentView === 'products' || currentView === 'bar_products') && (
           <>
+            {/* Botón para añadir nuevo producto (oculto si el formulario está abierto) */}
             {!showProductForm && (
               <button className="add-product-button" onClick={() => setShowProductForm(true)}>
                 Añadir Nuevo {currentView === 'bar_products' ? 'Producto de Bar' : 'Producto'}
               </button>
             )}
 
+            {/* Formulario de Producto (visible para añadir/editar) */}
             {showProductForm && (
               <ProductForm
                 onProductAdded={handleProductAdded}
@@ -583,23 +695,25 @@ function App() {
                 onProductUpdated={handleProductUpdated}
                 onCancelEdit={handleCancelProductEdit}
                 suppliers={suppliersForNav}
-                categories={categories.filter(cat => cat.value !== null)} // Pasa todas las categorías al formulario
+                categories={categories.filter(cat => cat.value !== null)} // Pasa todas las categorías excepto "Todos los Productos"
                 API_BASE_URL={API_BASE_URL}
                 // NUEVA PROP: Pasar la categoría predeterminada si estamos en la vista de Bar
                 defaultCategory={currentView === 'bar_products' ? 'Bar' : null}
               />
             )}
 
+            {/* Tabla de Productos (visible solo si el formulario no está abierto) */}
             {!showProductForm && (
               <>
                 <h2>
                   Lista de Productos
-                  {currentView === 'bar_products' ? ' - Bar' : 
-                   (selectedCategory ? ` - Categoría: ${categories.find(c => c.value === selectedCategory)?.name || selectedCategory}` : '')}
+                  {currentView === 'bar_products' ? ' - Bar' :
+                    (selectedCategory ? ` - Categoría: ${categories.find(c => c.value === selectedCategory)?.name || selectedCategory}` : '')}
                   {currentView === 'products' && selectedSupplierId ? ` - Proveedor: ${selectedSupplierName}` : ''}
                   {currentView === 'products' && !selectedCategory && !selectedSupplierId ? ' - Todos' : ''}
                 </h2>
 
+                {/* Barra de búsqueda */}
                 <div className="search-bar-container">
                   <input
                     type="text"
@@ -610,16 +724,18 @@ function App() {
                   />
                 </div>
 
+                {/* Mensajes de carga, error o no productos encontrados */}
                 {loading && !message && !error ? (
                   <p>Cargando productos...</p>
                 ) : error ? (
                   <p style={{ color: 'red' }}>{error}</p>
                 ) : productsToDisplay.length === 0 ? (
                   <p>No se encontraron productos {searchTerm ? `con el término "${searchTerm}"` : ''}
-                  {currentView === 'bar_products' ? ` en la categoría "Bar"` : 
-                   (selectedCategory ? ` en la categoría "${selectedCategory}"` : '')}
-                  {currentView === 'products' && selectedSupplierId ? ` para ${selectedSupplierName}` : ''}. ¡Añade algunos!</p>
+                    {currentView === 'bar_products' ? ` en la categoría "Bar"` :
+                      (selectedCategory ? ` en la categoría "${selectedCategory}"` : '')}
+                    {currentView === 'products' && selectedSupplierId ? ` para ${selectedSupplierName}` : ''}. ¡Añade algunos!</p>
                 ) : (
+                  // Tabla de productos
                   <table className="inventory-table">
                     <thead>
                       <tr>
@@ -646,6 +762,7 @@ function App() {
                           <td>{product.presentacion}</td>
                           <td>{product.category}</td>
                           <td>{product.stock_minimo_base}</td>
+                          {/* Celda editable para Stock Mínimo */}
                           <td
                             onDoubleClick={() => handleDoubleClick(product.id, 'stock_minimo', product.stock_minimo)}
                             className="editable-cell"
@@ -664,6 +781,7 @@ function App() {
                             )}
                           </td>
                           <td>{product.stock_maximo}</td>
+                          {/* Celda editable para Inventario Actual */}
                           <td
                             onDoubleClick={() => handleDoubleClick(product.id, 'inventario_actual', product.inventario_actual)}
                             className="editable-cell"
@@ -684,6 +802,7 @@ function App() {
                           <td>{product.cantidad_solicitada}</td>
                           <td>{product.Supplier ? product.Supplier.name : 'N/A'}</td>
                           <td>
+                            {/* Botones de acción para cada producto */}
                             <button
                               className="action-button edit-button"
                               onClick={() => handleEditProduct(product)}
@@ -719,6 +838,7 @@ function App() {
           </>
         )}
 
+        {/* Renderizado condicional para la vista de "Productos Pendientes de Compra" */}
         {currentView === 'products_to_order' && (
           <div className="products-to-order-section">
             <h2>Productos Pendientes de Compra ({productsToOrder.length})</h2>
@@ -760,15 +880,18 @@ function App() {
           </div>
         )}
 
+        {/* Renderizado condicional para la vista de "Gestión de Proveedores" */}
         {currentView === 'suppliers' && (
           <SupplierList onSupplierChange={fetchSuppliersForNav} API_BASE_URL={API_BASE_URL} />
         )}
 
+        {/* Renderizado condicional para la vista de "Historial de Movimientos" */}
         {currentView === 'history' && (
           <InventoryHistory API_BASE_URL={API_BASE_URL} />
         )}
       </main>
 
+      {/* Modal para "Dar de Baja" productos */}
       {showBajaModal && selectedProductForAction && (
         <div className="modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
@@ -812,6 +935,7 @@ function App() {
         </div>
       )}
 
+      {/* Modal para "Marcar como Dañado" productos */}
       {showDanadoModal && selectedProductForAction && (
         <div className="modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
