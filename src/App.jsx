@@ -5,6 +5,9 @@ import SupplierList from './SupplierList';
 import InventoryHistory from './InventoryHistory';
 import './App.css';
 
+// NUEVO: Importar el nuevo componente BarSection
+import BarSection from './BarSection';
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 function App() {
@@ -14,10 +17,7 @@ function App() {
   const [error, setError] = useState(null);
   const [showProductForm, setShowProductForm] = useState(false);
   const [productToEdit, setProductToEdit] = useState(null);
-  // La vista predeterminada puede ser 'products' (todos los productos, o filtrados por proveedor)
-  // o 'category_view' con 'Bar' seleccionado por defecto.
-  // Para este caso, mantener 'products' y que el usuario haga clic en 'Bar' si lo desea.
-  const [currentView, setCurrentView] = useState('products');
+  const [currentView, setCurrentView] = useState('products'); // Mantienes 'products' como default
   const [editingCell, setEditingCell] = useState(null);
   const [tempCellValue, setTempCellValue] = useState('');
 
@@ -41,8 +41,8 @@ function App() {
   // ESTADO PARA "Pendientes de Compra por Categoría"
   const [showCategoryOrders, setShowCategoryOrders] = useState(false);
 
-
   // MODIFICACIÓN CLAVE: Solo la categoría "Bar"
+  // ¡Importante! Aquí solo tienes 'Bar'. Si en el futuro añades más categorías, esta lista crecerá.
   const categories = [
     { name: 'Bar', value: 'Bar' },
   ];
@@ -70,7 +70,7 @@ function App() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [API_BASE_URL]); // Añadir API_BASE_URL a las dependencias de useCallback
 
   const fetchSuppliersForNav = useCallback(async () => {
     try {
@@ -84,7 +84,7 @@ function App() {
     } finally {
       setSuppliersNavLoading(false);
     }
-  }, []);
+  }, [API_BASE_URL]); // Añadir API_BASE_URL a las dependencias de useCallback
 
   // --- Efectos (useEffect) ---
 
@@ -96,28 +96,29 @@ function App() {
     let categoryToFetch = null;
     let supplierToFetch = null;
 
+    // MODIFICADO: Añadir 'bar_section' a las vistas que no necesitan fetchProducts
+    if (currentView === 'history' || currentView === 'suppliers' || currentView === 'bar_section') {
+      return;
+    }
+
     if (currentView === 'products') {
       supplierToFetch = selectedSupplierId;
       categoryToFetch = null;
-    } else if (currentView === 'category_view' && selectedCategoryNav) { // Asegúrate de que selectedCategoryNav tenga un valor
+    } else if (currentView === 'category_view' && selectedCategoryNav) {
       categoryToFetch = selectedCategoryNav;
       supplierToFetch = null;
     } else if (currentView === 'products_to_order') {
+      // Para 'products_to_order', fetchProducts se usa para obtener todos los productos y luego se filtran localmente
       categoryToFetch = null;
       supplierToFetch = null;
-    } else {
-      // Si la vista es 'history' o 'suppliers', no necesitamos cargar productos aquí.
-      // Si currentView es 'category_view' pero selectedCategoryNav es null (lo cual no debería pasar si se selecciona desde el botón),
-      // tampoco se carga nada especial.
-      return;
     }
 
     // Si estamos en la vista de "pendientes de compra por categoría",
     // el filtrado se hará directamente sobre `productsToOrder` que se calcula en el front.
+    // Esto ya lo tienes, solo aseguramos que no se haga un fetch duplicado si no es necesario.
     if (!showCategoryOrders) {
-        fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
+      fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
     }
-
 
   }, [currentView, selectedSupplierId, selectedCategoryNav, searchTerm, fetchProducts, showCategoryOrders]);
 
@@ -128,7 +129,7 @@ function App() {
     let supplierToFetch = null;
     if (currentView === 'category_view' && selectedCategoryNav) {
       categoryToFetch = selectedCategoryNav;
-    } else if (currentView === 'products') {
+    } else if (currentView === 'products' && selectedSupplierId) { // Añadir selectedSupplierId aquí
       supplierToFetch = selectedSupplierId;
     }
     fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
@@ -141,7 +142,7 @@ function App() {
     let supplierToFetch = null;
     if (currentView === 'category_view' && selectedCategoryNav) {
       categoryToFetch = selectedCategoryNav;
-    } else if (currentView === 'products') {
+    } else if (currentView === 'products' && selectedSupplierId) { // Añadir selectedSupplierId aquí
       supplierToFetch = selectedSupplierId;
     }
     fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
@@ -157,7 +158,7 @@ function App() {
         let supplierToFetch = null;
         if (currentView === 'category_view' && selectedCategoryNav) {
           categoryToFetch = selectedCategoryNav;
-        } else if (currentView === 'products') {
+        } else if (currentView === 'products' && selectedSupplierId) { // Añadir selectedSupplierId aquí
           supplierToFetch = selectedSupplierId;
         }
         fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
@@ -205,7 +206,7 @@ function App() {
         let supplierToFetch = null;
         if (currentView === 'category_view' && selectedCategoryNav) {
           categoryToFetch = selectedCategoryNav;
-        } else if (currentView === 'products') {
+        } else if (currentView === 'products' && selectedSupplierId) {
           supplierToFetch = selectedSupplierId;
         }
         fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
@@ -232,7 +233,7 @@ function App() {
       let supplierToFetch = null;
       if (currentView === 'category_view' && selectedCategoryNav) {
         categoryToFetch = selectedCategoryNav;
-      } else if (currentView === 'products') {
+      } else if (currentView === 'products' && selectedSupplierId) {
         supplierToFetch = selectedSupplierId;
       }
       fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
@@ -245,7 +246,7 @@ function App() {
       let supplierToFetch = null;
       if (currentView === 'category_view' && selectedCategoryNav) {
         categoryToFetch = selectedCategoryNav;
-      } else if (currentView === 'products') {
+      } else if (currentView === 'products' && selectedSupplierId) {
         supplierToFetch = selectedSupplierId;
       }
       fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
@@ -452,7 +453,7 @@ function App() {
     ? suppliersForNav.find(s => s.id === selectedSupplierId)?.name || 'Desconocido'
     : 'Todos los Productos';
 
-  const selectedCategoryName = selectedCategoryNav || 'Todos';
+  const selectedCategoryName = selectedCategoryNav || 'Todos'; // Esta variable no se usa directamente en el renderizado final
 
   // Filtra los productos que necesitan ser ordenados (cantidad_solicitada > 0)
   const productsToOrder = products.filter(product => product.cantidad_solicitada > 0);
@@ -521,36 +522,39 @@ function App() {
         </button>
 
         {/* Único botón de Categoría "Bar" */}
-        <React.Fragment key="Bar-category"> {/* Usamos React.Fragment para agrupar */}
-            <button
-              className={currentView === 'category_view' && selectedCategoryNav === 'Bar' && !showCategoryOrders ? 'nav-button active' : 'nav-button'}
-              onClick={() => {
-                setCurrentView('category_view');
-                setShowProductForm(false);
-                setProductToEdit(null);
-                setSelectedSupplierId(null);
-                setSelectedCategoryNav('Bar'); // Seleccionar 'Bar'
-                setSearchTerm('');
-                setShowCategoryOrders(false);
-              }}
-            >
-              Bar
-            </button>
-            {/* Nuevo botón para "Pendientes de Compra" dentro de la categoría "Bar" */}
-            {currentView === 'category_view' && selectedCategoryNav === 'Bar' && (
-                <button
-                    className={showCategoryOrders && selectedCategoryNav === 'Bar' ? 'nav-button sub-category-button active' : 'nav-button sub-category-button'}
-                    onClick={() => {
-                        setCurrentView('category_view'); // Se mantiene en vista de categoría
-                        setShowCategoryOrders(true); // Activa la vista de órdenes por categoría
-                        setSelectedCategoryNav('Bar'); // Asegurar que Bar está seleccionado
-                        setSearchTerm(''); // Limpia la búsqueda
-                    }}
-                >
-                    Pendientes Bar
-                </button>
-            )}
-        </React.Fragment>
+        {/* MODIFICADO: Añadir un contenedor para agrupar los botones de Bar */}
+        <div className="category-group">
+          <button
+            className={currentView === 'category_view' && selectedCategoryNav === 'Bar' && !showCategoryOrders ? 'nav-button active' : 'nav-button'}
+            onClick={() => {
+              setCurrentView('category_view');
+              setShowProductForm(false);
+              setProductToEdit(null);
+              setSelectedSupplierId(null);
+              setSelectedCategoryNav('Bar'); // Seleccionar 'Bar'
+              setSearchTerm('');
+              setShowCategoryOrders(false);
+            }}
+          >
+            Bar (Inventario)
+          </button>
+          {/* Nuevo botón para "Pendientes de Compra" dentro de la categoría "Bar" */}
+          {/* Este botón solo aparecerá si ya estamos en la vista de categoría 'Bar' (se puede simplificar) */}
+          <button
+            className={currentView === 'category_view' && selectedCategoryNav === 'Bar' && showCategoryOrders ? 'nav-button sub-category-button active' : 'nav-button sub-category-button'}
+            onClick={() => {
+              setCurrentView('category_view'); // Se mantiene en vista de categoría
+              setShowCategoryOrders(true); // Activa la vista de órdenes por categoría
+              setSelectedCategoryNav('Bar'); // Asegurar que Bar está seleccionado
+              setSearchTerm(''); // Limpia la búsqueda
+              setShowProductForm(false); // Asegurarse de que el formulario de producto no esté abierto
+              setProductToEdit(null);
+            }}
+          >
+            Pendientes Bar
+          </button>
+        </div>
+        {/* FIN MODIFICADO */}
 
 
         {/* Botón "Productos Pendientes de Compra" (Todos) */}
@@ -584,6 +588,23 @@ function App() {
         >
           Historial de Movimientos
         </button>
+
+        {/* MODIFICADO: Nuevo botón para la "Sección del Bar" que usa el nuevo componente */}
+        <button
+          className={currentView === 'bar_section' ? 'nav-button active' : 'nav-button'}
+          onClick={() => {
+            setCurrentView('bar_section'); // Establece la nueva vista para el componente BarSection
+            setShowProductForm(false);
+            setProductToEdit(null);
+            setSelectedSupplierId(null);
+            setSelectedCategoryNav(null);
+            setSearchTerm('');
+            setShowCategoryOrders(false);
+          }}
+        >
+          Sección del Bar (Nueva)
+        </button>
+        {/* FIN MODIFICADO */}
 
         {/* Botones de Proveedor (Siempre visibles) */}
         {suppliersNavLoading ? (
@@ -628,6 +649,7 @@ function App() {
 
       <main>
         {/* Renderizado condicional para la vista de Productos General / Por Proveedor / Por Categoría */}
+        {/* MODIFICADO: Excluir 'bar_section' de aquí, ya que tendrá su propio componente */}
         {(currentView === 'products' || currentView === 'category_view') && (
           <>
             {/* Botón para añadir nuevo producto (oculto si el formulario está abierto o en vista de pendientes por categoría) */}
@@ -837,6 +859,12 @@ function App() {
         {currentView === 'history' && (
           <InventoryHistory API_BASE_URL={API_BASE_URL} />
         )}
+
+        {/* NUEVO: Renderizado condicional para la sección del Bar (el nuevo componente) */}
+        {currentView === 'bar_section' && (
+          <BarSection API_BASE_URL={API_BASE_URL} />
+        )}
+        {/* FIN NUEVO */}
       </main>
 
       {/* MODAL PARA DAR DE BAJA */}

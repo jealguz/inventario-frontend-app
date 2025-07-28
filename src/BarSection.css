@@ -1,0 +1,75 @@
+/* BarSection.css */
+
+.bar-section {
+    padding: 20px;
+    background-color: #f9f9f9;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-top: 20px;
+}
+
+.bar-section h2, .bar-section h3 {
+    color: #333;
+    margin-bottom: 15px;
+}
+
+.bar-filters select {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 1rem;
+    min-width: 200px;
+}
+
+.bar-products-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+.bar-products-table th, .bar-products-table td {
+    border: 1px solid #ddd;
+    padding: 10px;
+    text-align: left;
+}
+
+.bar-products-table th {
+    background-color: #e2e2e2;
+    font-weight: bold;
+}
+
+.bar-products-table tr:nth-child(even) {
+    background-color: #f2f2f2;
+}
+
+/* Estilo para productos con bajo stock en el bar section */
+.bar-products-table .low-stock {
+    background-color: #ffe6e6; /* Un rojo claro o similar */
+}
+
+/* Estilos para el nuevo grupo de botones de categoría en App.css (si no los tienes) */
+.category-group {
+    display: flex;
+    gap: 10px; /* Espacio entre los botones */
+    align-items: center;
+    margin-right: 10px; /* Separación de otros grupos de botones */
+}
+
+.sub-category-button {
+    background-color: #007bff; /* Color diferente para sub-botón */
+    color: white;
+    border: 1px solid #0056b3;
+    padding: 8px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.9em;
+}
+
+.sub-category-button:hover {
+    background-color: #0056b3;
+}
+
+.sub-category-button.active {
+    background-color: #003f7f;
+    border-color: #003f7f;
+}
