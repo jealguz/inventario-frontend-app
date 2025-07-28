@@ -19,23 +19,22 @@ function App() {
   const [tempCellValue, setTempCellValue] = useState(''); // Valor temporal para la celda en edición
 
   const [searchTerm, setSearchTerm] = useState(''); // Término de búsqueda para filtrar productos
-  const [selectedCategory, setSelectedCategory] = useState(null); // Categoría seleccionada para filtrar
 
   const [suppliersForNav, setSuppliersForNav] = useState([]); // Lista de proveedores para la navegación
   const [suppliersNavLoading, setSuppliersNavLoading] = useState(true); // Indica si los proveedores están cargando
   const [suppliersNavError, setSuppliersNavError] = useState(null); // Errores al cargar proveedores
-  const [selectedSupplierId, setSelectedSupplierId] = useState(null); // ID del proveedor seleccionado para filtrar
+  const [selectedSupplierId, setSelectedSupplierId] = useState(null); // ID del proveedor seleccionado para filtrar (solo para la vista 'products' general)
   const [message, setMessage] = useState(''); // Mensajes de éxito para el usuario
 
-  const [showBajaModal, setShowBajaModal] = useState(false); // Controla la visibilidad del modal "Dar de Baja"
-  const [showDanadoModal, setShowDanadoModal] = useState(false); // Controla la visibilidad del modal "Dañado"
-  const [selectedProductForAction, setSelectedProductForAction] = useState(null); // Producto seleccionado para la acción de baja o dañado
-  const [actionQuantity, setActionQuantity] = useState(''); // Cantidad para la acción de baja o dañado
-  const [actionDescription, setActionDescription] = useState(''); // Descripción/Motivo para la acción
+  // ESTADOS PARA LOS NUEVOS MODALES
+  const [showBajaModal, setShowBajaModal] = useState(false);
+  const [showDanadoModal, setShowDanadoModal] = useState(false);
+  const [selectedProductForAction, setSelectedProductForAction] = useState(null); // Producto para dar de baja/dañado
+  const [actionQuantity, setActionQuantity] = useState(''); // Cantidad para baja o dañado
+  const [actionDescription, setActionDescription] = useState(''); // Descripción para baja o dañado
 
-  // Definición de categorías disponibles
+  // Definición de categorías disponibles (se usará en ProductForm)
   const categories = [
-    { name: 'Todos los Productos', value: null },
     { name: 'Bar', value: 'Bar' },
     { name: 'Cocina', value: 'Cocina' },
     { name: 'Almacén', value: 'Almacén' },
@@ -49,18 +48,17 @@ function App() {
   /**
    * `fetchProducts`
    * Obtiene la lista de productos desde la API, aplicando filtros de búsqueda, categoría y proveedor.
-   * Utiliza `useCallback` para memorizar la función y evitar recreaciones innecesarias,
-   * lo cual es bueno para optimizaciones de rendimiento y dependencias de `useEffect`.
+   * La lógica de filtro de categoría se aplica aquí si `categoryFilter` se proporciona.
    */
-  const fetchProducts = useCallback(async (currentSearchTerm = '', currentCategory = null, currentSupplierId = null) => {
+  const fetchProducts = useCallback(async (currentSearchTerm = '', categoryFilter = null, supplierFilter = null) => {
     try {
       setLoading(true);
       const params = { search: currentSearchTerm };
-      if (currentCategory) {
-        params.category = currentCategory;
+      if (categoryFilter) {
+        params.category = categoryFilter;
       }
-      if (currentSupplierId) { // Añadir filtro por proveedor también
-        params.supplierId = currentSupplierId;
+      if (supplierFilter) {
+        params.supplierId = supplierFilter;
       }
       const response = await axios.get(`${API_BASE_URL}/api/products`, {
         params: params
@@ -77,8 +75,7 @@ function App() {
 
   /**
    * `fetchSuppliersForNav`
-   * Obtiene la lista de proveedores para ser utilizada en la navegación/filtros.
-   * También utiliza `useCallback`.
+   * Obtiene la lista de proveedores para ser utilizada en la navegación/filtros y en el formulario de producto.
    */
   const fetchSuppliersForNav = useCallback(async () => {
     try {
@@ -103,53 +100,63 @@ function App() {
 
   // Efecto principal para cargar productos cuando cambian la vista, filtros o término de búsqueda
   useEffect(() => {
-    let categoryFilter = selectedCategory;
-    let supplierFilter = selectedSupplierId;
+    let categoryToFetch = null;
+    let supplierToFetch = null;
 
-    if (currentView === 'bar_products') {
-      categoryFilter = 'Bar'; // Forzar categoría 'Bar' para esta vista específica
-      supplierFilter = null; // Reiniciar filtro de proveedor para la vista 'Bar'
-    } else if (currentView === 'products_to_order' || currentView === 'products') {
-      // Las vistas 'products' y 'products_to_order' usan los filtros seleccionados
-      if (selectedCategory === null && selectedSupplierId === null && currentView === 'products') {
-        categoryFilter = null; // Mostrar todos los productos si no hay filtro de categoría ni proveedor en la vista 'products'
-      }
+    if (currentView === 'products') {
+      supplierToFetch = selectedSupplierId; // La vista 'products' usa el filtro de proveedor seleccionado
+      categoryToFetch = null; // En la vista 'products', no se filtra por categoría (se usan los proveedores o todos)
+    } else if (currentView === 'bar_products') {
+      categoryToFetch = 'Bar'; // La vista 'bar_products' siempre filtra por categoría 'Bar'
+      supplierToFetch = null; // Reiniciar filtro de proveedor para la vista 'Bar'
+    } else if (currentView === 'products_to_order') {
+      // La vista 'products_to_order' se encarga de su propio filtrado en el frontend
+      // y no necesita categoría ni proveedor desde aquí para la llamada inicial.
+      categoryToFetch = null;
+      supplierToFetch = null;
     } else {
       // Para otras vistas como 'history' o 'suppliers', no se cargan productos, así que se sale.
       return;
     }
 
-    fetchProducts(searchTerm, categoryFilter, supplierFilter);
-  }, [currentView, selectedSupplierId, searchTerm, selectedCategory, fetchProducts]); // Dependencias del efecto
+    fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
+
+  }, [currentView, selectedSupplierId, searchTerm, fetchProducts]); // Añadimos selectedSupplierId como dependencia
 
   // --- Manejadores de Eventos y Lógica de Negocio ---
 
   /**
    * `handleProductAdded`
-   * Se ejecuta cuando se añade un nuevo producto. Refresca la lista de productos.
+   * Se ejecuta cuando se añade un nuevo producto. Refresca la lista de productos según la vista actual.
    */
-  const handleProductAdded = (newProduct) => {
-    // Al añadir un producto, refrescar la vista actual (con sus filtros)
+  const handleProductAdded = () => {
+    // Determinar los filtros a usar para refrescar según la vista actual
+    let categoryToFetch = null;
+    let supplierToFetch = null;
     if (currentView === 'bar_products') {
-      fetchProducts(searchTerm, 'Bar', null); // Refrescar vista de Bar
-    } else {
-      fetchProducts(searchTerm, selectedCategory, selectedSupplierId); // Refrescar vista general
+      categoryToFetch = 'Bar';
+    } else if (currentView === 'products') {
+      supplierToFetch = selectedSupplierId;
     }
+    fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
     setShowProductForm(false);
     setProductToEdit(null);
   };
 
   /**
    * `handleProductUpdated`
-   * Se ejecuta cuando se actualiza un producto. Refresca la lista de productos.
+   * Se ejecuta cuando se actualiza un producto. Refresca la lista de productos según la vista actual.
    */
-  const handleProductUpdated = (updatedProduct) => {
-    // Al actualizar un producto, refrescar la vista actual (con sus filtros)
+  const handleProductUpdated = () => {
+    // Determinar los filtros a usar para refrescar según la vista actual
+    let categoryToFetch = null;
+    let supplierToFetch = null;
     if (currentView === 'bar_products') {
-      fetchProducts(searchTerm, 'Bar', null); // Refrescar vista de Bar
-    } else {
-      fetchProducts(searchTerm, selectedCategory, selectedSupplierId); // Refrescar vista general
+      categoryToFetch = 'Bar';
+    } else if (currentView === 'products') {
+      supplierToFetch = selectedSupplierId;
     }
+    fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
     setShowProductForm(false);
     setProductToEdit(null);
   };
@@ -163,11 +170,14 @@ function App() {
       try {
         await axios.delete(`${API_BASE_URL}/api/products/${productId}`);
         // Refrescar la vista activa después de eliminar
+        let categoryToFetch = null;
+        let supplierToFetch = null;
         if (currentView === 'bar_products') {
-          fetchProducts(searchTerm, 'Bar', null);
-        } else {
-          fetchProducts(searchTerm, selectedCategory, selectedSupplierId);
+          categoryToFetch = 'Bar';
+        } else if (currentView === 'products') {
+          supplierToFetch = selectedSupplierId;
         }
+        fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
         setMessage(`Producto con ID ${productId} eliminado.`);
       } catch (err) {
         console.error("Error al eliminar el producto:", err.response ? err.response.data : err.message);
@@ -231,11 +241,14 @@ function App() {
         alert('Por favor, ingresa un número válido.');
         setEditingCell(null);
         // Refrescar la vista activa en caso de error o valor no válido
+        let categoryToFetch = null;
+        let supplierToFetch = null;
         if (currentView === 'bar_products') {
-          fetchProducts(searchTerm, 'Bar', null);
-        } else {
-          fetchProducts(searchTerm, selectedCategory, selectedSupplierId);
+          categoryToFetch = 'Bar';
+        } else if (currentView === 'products') {
+          supplierToFetch = selectedSupplierId;
         }
+        fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
         return;
       }
 
@@ -256,22 +269,28 @@ function App() {
       await axios.put(`${API_BASE_URL}/api/products/${productId}`, updateData);
 
       // Refrescar la vista activa después de la actualización en línea
+      let categoryToFetch = null;
+      let supplierToFetch = null;
       if (currentView === 'bar_products') {
-        fetchProducts(searchTerm, 'Bar', null);
-      } else {
-        fetchProducts(searchTerm, selectedCategory, selectedSupplierId);
+        categoryToFetch = 'Bar';
+      } else if (currentView === 'products') {
+        supplierToFetch = selectedSupplierId;
       }
+      fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
       setEditingCell(null);
       setMessage('¡Producto actualizado exitosamente!');
     } catch (err) {
       console.error("Error al actualizar el producto en línea:", err.response ? err.response.data : err.message);
       setError('Error al guardar el cambio. Verifica que el valor sea válido y el backend esté funcionando.');
       // Refrescar la vista activa
+      let categoryToFetch = null;
+      let supplierToFetch = null;
       if (currentView === 'bar_products') {
-        fetchProducts(searchTerm, 'Bar', null);
-      } else {
-        fetchProducts(searchTerm, selectedCategory, selectedSupplierId);
+        categoryToFetch = 'Bar';
+      } else if (currentView === 'products') {
+        supplierToFetch = selectedSupplierId;
       }
+      fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
       setEditingCell(null);
     } finally {
       setTimeout(() => {
@@ -314,11 +333,14 @@ function App() {
         await axios.post(`${API_BASE_URL}/api/products/activate-high-season`);
         setMessage('¡Temporada alta activada y productos ajustados!');
         // Refrescar la vista activa después de la acción de temporada
+        let categoryToFetch = null;
+        let supplierToFetch = null;
         if (currentView === 'bar_products') {
-          fetchProducts(searchTerm, 'Bar', null);
-        } else {
-          fetchProducts(searchTerm, selectedCategory, selectedSupplierId);
+          categoryToFetch = 'Bar';
+        } else if (currentView === 'products') {
+          supplierToFetch = selectedSupplierId;
         }
+        fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
       } catch (err) {
         console.error("Error al activar temporada alta:", err.response ? err.response.data : err.message);
         setError('Error al activar la temporada alta.');
@@ -340,11 +362,14 @@ function App() {
         await axios.post(`${API_BASE_URL}/api/products/deactivate-high-season`);
         setMessage('¡Temporada alta desactivada y productos restaurados!');
         // Refrescar la vista activa
+        let categoryToFetch = null;
+        let supplierToFetch = null;
         if (currentView === 'bar_products') {
-          fetchProducts(searchTerm, 'Bar', null);
-        } else {
-          fetchProducts(searchTerm, selectedCategory, selectedSupplierId);
+          categoryToFetch = 'Bar';
+        } else if (currentView === 'products') {
+          supplierToFetch = selectedSupplierId;
         }
+        fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
       } catch (err) {
         console.error("Error al desactivar temporada alta:", err.response ? err.response.data : err.message);
         setError('Error al desactivar la temporada alta.');
@@ -411,11 +436,14 @@ function App() {
       });
       setMessage(`¡${quantity} unidades de "${selectedProductForAction.descripcion}" dadas de baja exitosamente!`);
       // Refrescar la vista activa
+      let categoryToFetch = null;
+      let supplierToFetch = null;
       if (currentView === 'bar_products') {
-        fetchProducts(searchTerm, 'Bar', null);
-      } else {
-        fetchProducts(searchTerm, selectedCategory, selectedSupplierId);
+        categoryToFetch = 'Bar';
+      } else if (currentView === 'products') {
+        supplierToFetch = selectedSupplierId;
       }
+      fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
       closeBajaModal();
     } catch (err) {
       console.error("Error al dar de baja el producto:", err.response ? err.response.data : err.message);
@@ -474,11 +502,14 @@ function App() {
       });
       setMessage(`¡${quantity} unidades de "${selectedProductForAction.descripcion}" marcadas como dañadas y dadas de baja!`);
       // Refrescar la vista activa
+      let categoryToFetch = null;
+      let supplierToFetch = null;
       if (currentView === 'bar_products') {
-        fetchProducts(searchTerm, 'Bar', null);
-      } else {
-        fetchProducts(searchTerm, selectedCategory, selectedSupplierId);
+        categoryToFetch = 'Bar';
+      } else if (currentView === 'products') {
+        supplierToFetch = selectedSupplierId;
       }
+      fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
       closeDanadoModal();
     } catch (err) {
       console.error("Error al marcar producto como dañado:", err.response ? err.response.data : err.message);
@@ -489,31 +520,28 @@ function App() {
     }
   };
 
-  // --- Lógica de filtrado de productos para mostrar ---
-  const productsToDisplay = products.filter(product => {
+  // --- Lógica de filtrado de productos para mostrar en la tabla principal ---
+  const filteredProducts = products.filter(product => {
     const matchesSearch = searchTerm === '' ||
       product.referencia_articulo.toLowerCase().includes(searchTerm.toLowerCase()) ||
       product.descripcion.toLowerCase().includes(searchTerm.toLowerCase());
 
     let matchesCategory = true;
     if (currentView === 'bar_products') {
-      matchesCategory = product.category === 'Bar';
-    } else if (selectedCategory !== null) {
-      matchesCategory = product.category === selectedCategory;
+      matchesCategory = product.category === 'Bar'; // En la vista 'Bar', solo se muestran productos de categoría 'Bar'
+    } else if (currentView === 'products' && selectedSupplierId) {
+      // En la vista 'products' (Todos los Productos), si hay un proveedor seleccionado, se filtra por él
+      return matchesSearch && product.supplierId === selectedSupplierId;
     }
 
-    let matchesSupplier = true;
-    if (currentView !== 'bar_products' && selectedSupplierId !== null) { // Los proveedores solo se filtran en la vista general de productos
-      matchesSupplier = product.supplierId === selectedSupplierId;
-    }
-
-    return matchesSearch && matchesCategory && matchesSupplier;
+    // Para la vista 'products' (sin proveedor seleccionado) o 'bar_products' (ya filtrado por categoría)
+    return matchesSearch && matchesCategory;
   });
 
   // Obtiene el nombre del proveedor seleccionado para mostrar en el título
   const selectedSupplierName = selectedSupplierId
     ? suppliersForNav.find(s => s.id === selectedSupplierId)?.name || 'Desconocido'
-    : 'Todos los Productos';
+    : 'Todos los Productos'; // Se muestra solo en la vista 'products'
 
   // Filtra los productos que necesitan ser ordenados (cantidad_solicitada > 0)
   const productsToOrder = products.filter(product => product.cantidad_solicitada > 0);
@@ -561,13 +589,12 @@ function App() {
       <nav className="main-nav">
         {/* Botón "Todos los Productos" */}
         <button
-          className={currentView === 'products' && !selectedSupplierId && !selectedCategory ? 'nav-button active' : 'nav-button'}
+          className={currentView === 'products' && !selectedSupplierId ? 'nav-button active' : 'nav-button'}
           onClick={() => {
             setCurrentView('products');
             setShowProductForm(false);
             setProductToEdit(null);
-            setSelectedSupplierId(null);
-            setSelectedCategory(null);
+            setSelectedSupplierId(null); // Deseleccionar cualquier proveedor al ir a "Todos los Productos"
             setSearchTerm('');
           }}
         >
@@ -582,30 +609,11 @@ function App() {
             setShowProductForm(false);
             setProductToEdit(null);
             setSelectedSupplierId(null); // Resetear proveedor para la vista de Bar
-            setSelectedCategory('Bar'); // Forzar categoría 'Bar'
             setSearchTerm('');
           }}
         >
           Bar
         </button>
-
-        {/* Botones de Categoría (ahora pueden filtrar dentro de "Todos los Productos") */}
-        {categories.filter(cat => cat.value !== null && cat.value !== 'Bar').map(cat => ( // Filtra 'Todos los Productos' y 'Bar' de esta sección
-          <button
-            key={cat.value}
-            className={currentView === 'products' && selectedCategory === cat.value && !selectedSupplierId ? 'nav-button active' : 'nav-button'}
-            onClick={() => {
-              setCurrentView('products');
-              setShowProductForm(false);
-              setProductToEdit(null);
-              setSelectedSupplierId(null);
-              setSelectedCategory(cat.value);
-              setSearchTerm('');
-            }}
-          >
-            {cat.name}
-          </button>
-        ))}
 
         {/* Botón "Productos Pendientes de Compra" */}
         <button
@@ -615,7 +623,6 @@ function App() {
             setShowProductForm(false);
             setProductToEdit(null);
             setSelectedSupplierId(null);
-            setSelectedCategory(null);
             setSearchTerm('');
           }}
         >
@@ -630,7 +637,6 @@ function App() {
             setShowProductForm(false);
             setProductToEdit(null);
             setSelectedSupplierId(null);
-            setSelectedCategory(null);
             setSearchTerm('');
           }}
         >
@@ -653,7 +659,6 @@ function App() {
                 setShowProductForm(false);
                 setProductToEdit(null);
                 setSelectedSupplierId(supplier.id);
-                setSelectedCategory(null); // Resetear categoría al filtrar por proveedor
                 setSearchTerm('');
               }}
             >
@@ -668,7 +673,6 @@ function App() {
           onClick={() => {
             setCurrentView('suppliers');
             setSearchTerm('');
-            setSelectedCategory(null);
             setSelectedSupplierId(null); // Resetear proveedor
           }}
         >
@@ -677,13 +681,13 @@ function App() {
       </nav>
 
       <main>
-        {/* Renderizado condicional para la vista de Productos General y la vista de Bar */}
-        {(currentView === 'products' || currentView === 'bar_products') && (
+        {/* Renderizado condicional para la vista de Productos General */}
+        {currentView === 'products' && (
           <>
             {/* Botón para añadir nuevo producto (oculto si el formulario está abierto) */}
             {!showProductForm && (
               <button className="add-product-button" onClick={() => setShowProductForm(true)}>
-                Añadir Nuevo {currentView === 'bar_products' ? 'Producto de Bar' : 'Producto'}
+                Añadir Nuevo Producto
               </button>
             )}
 
@@ -695,23 +699,16 @@ function App() {
                 onProductUpdated={handleProductUpdated}
                 onCancelEdit={handleCancelProductEdit}
                 suppliers={suppliersForNav}
-                categories={categories.filter(cat => cat.value !== null)} // Pasa todas las categorías excepto "Todos los Productos"
+                categories={categories} // Pasa todas las categorías disponibles
                 API_BASE_URL={API_BASE_URL}
-                // NUEVA PROP: Pasar la categoría predeterminada si estamos en la vista de Bar
-                defaultCategory={currentView === 'bar_products' ? 'Bar' : null}
+                defaultCategory={null} // En la vista general, no hay categoría predeterminada
               />
             )}
 
             {/* Tabla de Productos (visible solo si el formulario no está abierto) */}
             {!showProductForm && (
               <>
-                <h2>
-                  Lista de Productos
-                  {currentView === 'bar_products' ? ' - Bar' :
-                    (selectedCategory ? ` - Categoría: ${categories.find(c => c.value === selectedCategory)?.name || selectedCategory}` : '')}
-                  {currentView === 'products' && selectedSupplierId ? ` - Proveedor: ${selectedSupplierName}` : ''}
-                  {currentView === 'products' && !selectedCategory && !selectedSupplierId ? ' - Todos' : ''}
-                </h2>
+                <h2>Lista de Productos {selectedSupplierId ? `- ${selectedSupplierName}` : ''}</h2>
 
                 {/* Barra de búsqueda */}
                 <div className="search-bar-container">
@@ -729,11 +726,9 @@ function App() {
                   <p>Cargando productos...</p>
                 ) : error ? (
                   <p style={{ color: 'red' }}>{error}</p>
-                ) : productsToDisplay.length === 0 ? (
+                ) : filteredProducts.length === 0 ? (
                   <p>No se encontraron productos {searchTerm ? `con el término "${searchTerm}"` : ''}
-                    {currentView === 'bar_products' ? ` en la categoría "Bar"` :
-                      (selectedCategory ? ` en la categoría "${selectedCategory}"` : '')}
-                    {currentView === 'products' && selectedSupplierId ? ` para ${selectedSupplierName}` : ''}. ¡Añade algunos!</p>
+                    {selectedSupplierId ? ` para ${selectedSupplierName}` : ''}. ¡Añade algunos!</p>
                 ) : (
                   // Tabla de productos
                   <table className="inventory-table">
@@ -754,7 +749,7 @@ function App() {
                       </tr>
                     </thead>
                     <tbody>
-                      {productsToDisplay.map((product) => (
+                      {filteredProducts.map((product) => (
                         <tr key={product.id}>
                           <td>{product.referencia_articulo}</td>
                           <td>{product.descripcion}</td>
@@ -838,6 +833,150 @@ function App() {
           </>
         )}
 
+        {/* Renderizado condicional para la vista de Productos de BAR */}
+        {currentView === 'bar_products' && (
+          <>
+            {!showProductForm && (
+              <button className="add-product-button" onClick={() => setShowProductForm(true)}>
+                Añadir Nuevo Producto de Bar
+              </button>
+            )}
+
+            {showProductForm && (
+              <ProductForm
+                onProductAdded={handleProductAdded}
+                productToEdit={productToEdit}
+                onProductUpdated={handleProductUpdated}
+                onCancelEdit={handleCancelProductEdit}
+                suppliers={suppliersForNav}
+                categories={categories} // Pasa todas las categorías
+                API_BASE_URL={API_BASE_URL}
+                defaultCategory="Bar" // AQUÍ se preselecciona la categoría "Bar"
+              />
+            )}
+
+            {!showProductForm && (
+              <>
+                <h2>Lista de Productos - Bar</h2>
+
+                {/* Barra de búsqueda para la vista de Bar */}
+                <div className="search-bar-container">
+                  <input
+                    type="text"
+                    placeholder="Buscar por referencia o descripción en Bar..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="search-input"
+                  />
+                </div>
+
+                {loading && !message && !error ? (
+                  <p>Cargando productos de Bar...</p>
+                ) : error ? (
+                  <p style={{ color: 'red' }}>{error}</p>
+                ) : filteredProducts.length === 0 ? (
+                  <p>No se encontraron productos de Bar {searchTerm ? `con el término "${searchTerm}"` : ''}. ¡Añade algunos!</p>
+                ) : (
+                  <table className="inventory-table">
+                    <thead>
+                      <tr>
+                        <th>Ref. Artículo</th>
+                        <th>Descripción</th>
+                        <th>Unidad</th>
+                        <th>Presentación</th>
+                        <th>Categoría</th>
+                        <th>Stock Mínimo Base</th>
+                        <th>Stock Mínimo</th>
+                        <th>Stock Máximo</th>
+                        <th>Inventario Actual</th>
+                        <th>Cantidad Solicitada</th>
+                        <th>Proveedor</th>
+                        <th>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredProducts.map((product) => (
+                        <tr key={product.id}>
+                          <td>{product.referencia_articulo}</td>
+                          <td>{product.descripcion}</td>
+                          <td>{product.unidad}</td>
+                          <td>{product.presentacion}</td>
+                          <td>{product.category}</td>
+                          <td>{product.stock_minimo_base}</td>
+                          <td
+                            onDoubleClick={() => handleDoubleClick(product.id, 'stock_minimo', product.stock_minimo)}
+                            className="editable-cell"
+                          >
+                            {editingCell && editingCell.productId === product.id && editingCell.fieldName === 'stock_minimo' ? (
+                              <input
+                                type="number"
+                                value={tempCellValue}
+                                onChange={handleChange}
+                                onBlur={() => handleBlur(product.id, 'stock_minimo')}
+                                onKeyDown={(e) => handleKeyDown(e, product.id, 'stock_minimo')}
+                                autoFocus
+                              />
+                            ) : (
+                              product.stock_minimo
+                            )}
+                          </td>
+                          <td>{product.stock_maximo}</td>
+                          <td
+                            onDoubleClick={() => handleDoubleClick(product.id, 'inventario_actual', product.inventario_actual)}
+                            className="editable-cell"
+                          >
+                            {editingCell && editingCell.productId === product.id && editingCell.fieldName === 'inventario_actual' ? (
+                              <input
+                                type="number"
+                                value={tempCellValue}
+                                onChange={e => setTempCellValue(e.target.value)}
+                                onBlur={() => handleBlur(product.id, 'inventario_actual')}
+                                onKeyDown={(e) => handleKeyDown(e, product.id, 'inventario_actual')}
+                                autoFocus
+                              />
+                            ) : (
+                              product.inventario_actual
+                            )}
+                          </td>
+                          <td>{product.cantidad_solicitada}</td>
+                          <td>{product.Supplier ? product.Supplier.name : 'N/A'}</td>
+                          <td>
+                            <button
+                              className="action-button edit-button"
+                              onClick={() => handleEditProduct(product)}
+                            >
+                              Editar
+                            </button>
+                            <button
+                              className="action-button delete-button"
+                              onClick={() => handleDeleteProduct(product.id)}
+                            >
+                              Eliminar
+                            </button>
+                            <button
+                              className="action-button baja-button"
+                              onClick={() => openBajaModal(product)}
+                            >
+                              Dar de Baja
+                            </button>
+                            <button
+                              className="action-button danado-button"
+                              onClick={() => openDanadoModal(product)}
+                            >
+                              Dañado
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </>
+            )}
+          </>
+        )}
+
+
         {/* Renderizado condicional para la vista de "Productos Pendientes de Compra" */}
         {currentView === 'products_to_order' && (
           <div className="products-to-order-section">
@@ -858,7 +997,7 @@ function App() {
                     <th>Cantidad a Solicitar</th>
                     <th>Unidad</th>
                     <th>Presentación</th>
-                    <th>Categoría</th>
+                    <th>Categoría</th> {/* Añadida columna de Categoría */}
                     <th>Proveedor</th>
                   </tr>
                 </thead>
@@ -870,7 +1009,7 @@ function App() {
                       <td>{product.cantidad_solicitada}</td>
                       <td>{product.unidad}</td>
                       <td>{product.presentacion}</td>
-                      <td>{product.category}</td>
+                      <td>{product.category}</td> {/* Mostrar Categoría */}
                       <td>{product.Supplier ? product.Supplier.name : 'N/A'}</td>
                     </tr>
                   ))}
@@ -891,7 +1030,7 @@ function App() {
         )}
       </main>
 
-      {/* Modal para "Dar de Baja" productos */}
+      {/* MODAL PARA DAR DE BAJA */}
       {showBajaModal && selectedProductForAction && (
         <div className="modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
@@ -935,7 +1074,7 @@ function App() {
         </div>
       )}
 
-      {/* Modal para "Marcar como Dañado" productos */}
+      {/* MODAL PARA PRODUCTO DAÑADO */}
       {showDanadoModal && selectedProductForAction && (
         <div className="modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
