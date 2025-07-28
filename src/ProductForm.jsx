@@ -2,17 +2,14 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './ProductForm.css';
 
-// ELIMINAR ESTA LÍNEA: Ya no se necesita definir API_BASE_URL aquí,
-// ya que se pasará como prop desde App.jsx
-// const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-
-// AJUSTE CLAVE: Añadir API_BASE_URL a las props desestructuradas
-function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancelEdit, API_BASE_URL }) {
+// AJUSTE CLAVE: Añadir API_BASE_URL y categories a las props desestructuradas
+function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancelEdit, API_BASE_URL, categories }) {
   const initialFormState = {
     referencia_articulo: '',
     descripcion: '',
     unidad: '',
     presentacion: '',
+    category: '', // AÑADIDO: Nuevo campo para la categoría
     stock_minimo_base: 0,
     stock_minimo: 0,
     stock_maximo: 0,
@@ -30,17 +27,21 @@ function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancel
 
   useEffect(() => {
     let currentData = productToEdit
-      ? { ...productToEdit, supplierId: productToEdit.supplierId || '', stock_minimo_base: productToEdit.stock_minimo_base || productToEdit.stock_minimo || 0 }
+      ? { 
+          ...productToEdit, 
+          supplierId: productToEdit.supplierId || '', 
+          stock_minimo_base: productToEdit.stock_minimo_base || productToEdit.stock_minimo || 0,
+          category: productToEdit.category || '', // AÑADIDO: Rellenar categoría al editar
+        }
       : initialFormState;
 
     setFormData(currentData);
-  }, [productToEdit]); // Mantener initialFormState en dependencias si productToEdit puede ser null y quieres resetear completamente
+  }, [productToEdit]); 
 
   useEffect(() => {
     const fetchSuppliers = async () => {
       try {
         setSuppliersLoading(true);
-        // Usando la prop API_BASE_URL
         const response = await axios.get(`${API_BASE_URL}/api/suppliers`);
         setSuppliers(response.data);
       } catch (err) {
@@ -50,11 +51,10 @@ function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancel
         setSuppliersLoading(false);
       }
     };
-    // Asegurarse de que API_BASE_URL esté definido antes de intentar la llamada
     if (API_BASE_URL) {
       fetchSuppliers();
     }
-  }, [API_BASE_URL]); // Añadir API_BASE_URL como dependencia
+  }, [API_BASE_URL]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -65,11 +65,9 @@ function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancel
     }
 
     if (name === 'stock_minimo' && !productToEdit) {
-      // Solo establece stock_minimo_base si es un nuevo producto y stock_minimo está siendo cambiado
       newFormData.stock_minimo_base = newFormData.stock_minimo;
     }
 
-    // Asegurarse de que stock_minimo y inventario_actual son números para los cálculos
     const currentStockMinimo = (name === 'stock_minimo' ? (parseInt(value) || 0) : newFormData.stock_minimo);
     const currentInventarioActual = (name === 'inventario_actual' ? (parseInt(value) || 0) : newFormData.inventario_actual);
 
@@ -88,32 +86,30 @@ function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancel
       setError('Por favor, selecciona un proveedor.');
       return;
     }
+    if (!formData.category) { // AÑADIDO: Validar que se seleccione una categoría
+      setError('Por favor, selecciona una categoría.');
+      return;
+    }
 
     try {
       const dataToSend = { ...formData };
-      // Eliminar 'Supplier' si viene del objeto de edición para evitar problemas con Sequelize
-      // Al crear, 'Supplier' no debería existir de todas formas.
       if (dataToSend.Supplier) {
         delete dataToSend.Supplier;
       }
-      // También podrías querer eliminar 'id' si estás enviando un nuevo producto
-      // Aunque el backend suele ignorarlo para POST
       if (!productToEdit && dataToSend.id) {
           delete dataToSend.id;
       }
 
       let response;
       if (productToEdit) {
-        // Usando la prop API_BASE_URL
         response = await axios.put(`${API_BASE_URL}/api/products/${productToEdit.id}`, dataToSend);
         if (onProductUpdated) onProductUpdated(response.data);
         setMessage('Producto actualizado con éxito!');
       } else {
-        // Usando la prop API_BASE_URL
         response = await axios.post(`${API_BASE_URL}/api/products`, dataToSend);
         if (onProductAdded) onProductAdded(response.data);
         setMessage('Producto añadido con éxito!');
-        setFormData(initialFormState); // Resetear el formulario para añadir otro
+        setFormData(initialFormState);
       }
       console.log('Respuesta de la API:', response.data);
     } catch (err) {
@@ -122,7 +118,6 @@ function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancel
                   ? err.response.data.error
                   : 'Error al guardar el producto.');
     } finally {
-        // Limpiar mensajes después de un tiempo
         setTimeout(() => {
             setMessage('');
             setError('');
@@ -143,7 +138,7 @@ function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancel
             value={formData.referencia_articulo}
             onChange={handleChange}
             required
-            disabled={!!productToEdit} // Deshabilita la edición de la referencia si se está editando un producto existente
+            disabled={!!productToEdit}
           />
         </div>
 
@@ -181,6 +176,25 @@ function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancel
             onChange={handleChange}
             required
           />
+        </div>
+
+        {/* AÑADIDO: Campo de selección de categoría */}
+        <div className="form-group">
+          <label htmlFor="category">Categoría:</label>
+          <select
+            id="category"
+            name="category"
+            value={formData.category}
+            onChange={handleChange}
+            required
+          >
+            <option value="">Selecciona una categoría</option>
+            {categories.map((cat) => (
+              <option key={cat.value} value={cat.value}>
+                {cat.name}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="form-group">
