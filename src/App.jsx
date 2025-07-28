@@ -3,58 +3,52 @@ import axios from 'axios';
 import ProductForm from './ProductForm';
 import SupplierList from './SupplierList';
 import InventoryHistory from './InventoryHistory';
-import './App.css'; // Asegúrate de que este archivo CSS existe y lo tienes para los estilos generales
+import './App.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 function App() {
   // --- Estados de la aplicación ---
-  const [products, setProducts] = useState([]); // Almacena la lista de productos
-  const [loading, setLoading] = useState(true); // Indica si los datos están cargando
-  const [error, setError] = useState(null); // Almacena mensajes de error
-  const [showProductForm, setShowProductForm] = useState(false); // Controla la visibilidad del formulario de producto
-  const [productToEdit, setProductToEdit] = useState(null); // Almacena el producto a editar
-  const [currentView, setCurrentView] = useState('products'); // Controla la vista actual: 'products', 'category_view', 'products_to_order', 'history', 'suppliers'
-  const [editingCell, setEditingCell] = useState(null); // Estado para la edición de celdas en línea (productoId, fieldName)
-  const [tempCellValue, setTempCellValue] = useState(''); // Valor temporal para la celda en edición
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [showProductForm, setShowProductForm] = useState(false);
+  const [productToEdit, setProductToEdit] = useState(null);
+  // La vista predeterminada puede ser 'products' (todos los productos, o filtrados por proveedor)
+  // o 'category_view' con 'Bar' seleccionado por defecto.
+  // Para este caso, mantener 'products' y que el usuario haga clic en 'Bar' si lo desea.
+  const [currentView, setCurrentView] = useState('products');
+  const [editingCell, setEditingCell] = useState(null);
+  const [tempCellValue, setTempCellValue] = useState('');
 
-  const [searchTerm, setSearchTerm] = useState(''); // Término de búsqueda para filtrar productos
+  const [searchTerm, setSearchTerm] = useState('');
 
-  const [suppliersForNav, setSuppliersForNav] = useState([]); // Lista de proveedores para la navegación
-  const [suppliersNavLoading, setSuppliersNavLoading] = useState(true); // Indica si los proveedores están cargando
-  const [suppliersNavError, setSuppliersNavError] = useState(null); // Errores al cargar proveedores
-  const [selectedSupplierId, setSelectedSupplierId] = useState(null); // ID del proveedor seleccionado para filtrar (solo para la vista 'products' general)
-  const [selectedCategoryNav, setSelectedCategoryNav] = useState(null); // Variable de estado para la categoría seleccionada en la navegación
-  const [message, setMessage] = useState(''); // Mensajes de éxito para el usuario
+  const [suppliersForNav, setSuppliersForNav] = useState([]);
+  const [suppliersNavLoading, setSuppliersNavLoading] = useState(true);
+  const [suppliersNavError, setSuppliersNavError] = useState(null);
+  const [selectedSupplierId, setSelectedSupplierId] = useState(null);
+  // Mantendremos selectedCategoryNav para la categoría "Bar" específica
+  const [selectedCategoryNav, setSelectedCategoryNav] = useState(null);
+  const [message, setMessage] = useState('');
 
   // ESTADOS PARA LOS NUEVOS MODALES
   const [showBajaModal, setShowBajaModal] = useState(false);
   const [showDanadoModal, setShowDanadoModal] = useState(false);
-  const [selectedProductForAction, setSelectedProductForAction] = useState(null); // Producto para dar de baja/dañado
-  const [actionQuantity, setActionQuantity] = useState(''); // Cantidad para baja o dañado
-  const [actionDescription, setActionDescription] = useState(''); // Descripción para baja o dañado
+  const [selectedProductForAction, setSelectedProductForAction] = useState(null);
+  const [actionQuantity, setActionQuantity] = useState('');
+  const [actionDescription, setActionDescription] = useState('');
 
-  // NUEVO ESTADO: Para controlar si se están viendo los pendientes de compra por categoría
+  // ESTADO PARA "Pendientes de Compra por Categoría"
   const [showCategoryOrders, setShowCategoryOrders] = useState(false);
 
 
-  // Definición de categorías disponibles (se usará en ProductForm y en la navegación)
+  // MODIFICACIÓN CLAVE: Solo la categoría "Bar"
   const categories = [
     { name: 'Bar', value: 'Bar' },
-    { name: 'Cocina', value: 'Cocina' },
-    { name: 'Almacén', value: 'Almacén' },
-    { name: 'Despensa', value: 'Despensa' },
-    { name: 'Limpieza', value: 'Limpieza' },
-    { name: 'Oficina', value: 'Oficina' },
   ];
 
   // --- Funciones de Fetch de Datos ---
 
-  /**
-   * `fetchProducts`
-   * Obtiene la lista de productos desde la API, aplicando filtros de búsqueda, categoría y proveedor.
-   * La lógica de filtro de categoría se aplica aquí si `categoryFilter` se proporciona.
-   */
   const fetchProducts = useCallback(async (currentSearchTerm = '', categoryFilter = null, supplierFilter = null) => {
     try {
       setLoading(true);
@@ -76,12 +70,8 @@ function App() {
     } finally {
       setLoading(false);
     }
-  }, []); // Dependencias vacías, ya que los parámetros se pasan directamente
+  }, []);
 
-  /**
-   * `fetchSuppliersForNav`
-   * Obtiene la lista de proveedores para ser utilizada en la navegación/filtros y en el formulario de producto.
-   */
   const fetchSuppliersForNav = useCallback(async () => {
     try {
       setSuppliersNavLoading(true);
@@ -98,32 +88,32 @@ function App() {
 
   // --- Efectos (useEffect) ---
 
-  // Efecto para cargar los proveedores al inicio de la aplicación
   useEffect(() => {
     fetchSuppliersForNav();
   }, [fetchSuppliersForNav]);
 
-  // Efecto principal para cargar productos cuando cambian la vista, filtros o término de búsqueda
   useEffect(() => {
     let categoryToFetch = null;
     let supplierToFetch = null;
 
     if (currentView === 'products') {
       supplierToFetch = selectedSupplierId;
-      categoryToFetch = null; // En la vista 'products', no se filtra por categoría (se usan los proveedores o todos)
-    } else if (currentView === 'category_view') {
-      categoryToFetch = selectedCategoryNav; // Usamos la categoría seleccionada en el nav
-      supplierToFetch = null; // Reiniciar filtro de proveedor para la vista de categoría
+      categoryToFetch = null;
+    } else if (currentView === 'category_view' && selectedCategoryNav) { // Asegúrate de que selectedCategoryNav tenga un valor
+      categoryToFetch = selectedCategoryNav;
+      supplierToFetch = null;
     } else if (currentView === 'products_to_order') {
       categoryToFetch = null;
       supplierToFetch = null;
     } else {
-      return; // Para otras vistas como 'history' o 'suppliers', no se cargan productos, así que se sale.
+      // Si la vista es 'history' o 'suppliers', no necesitamos cargar productos aquí.
+      // Si currentView es 'category_view' pero selectedCategoryNav es null (lo cual no debería pasar si se selecciona desde el botón),
+      // tampoco se carga nada especial.
+      return;
     }
 
-    // Si estamos en la vista de "pendientes de compra por categoría", no cargamos todos los productos
-    // sino que el filtrado se hará directamente sobre `productsToOrder` que se calcula en el front.
-    // fetchProducts se usará para obtener la lista completa en otros casos.
+    // Si estamos en la vista de "pendientes de compra por categoría",
+    // el filtrado se hará directamente sobre `productsToOrder` que se calcula en el front.
     if (!showCategoryOrders) {
         fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
     }
@@ -133,14 +123,10 @@ function App() {
 
   // --- Manejadores de Eventos y Lógica de Negocio ---
 
-  /**
-   * `handleProductAdded`
-   * Se ejecuta cuando se añade un nuevo producto. Refresca la lista de productos según la vista actual.
-   */
   const handleProductAdded = () => {
     let categoryToFetch = null;
     let supplierToFetch = null;
-    if (currentView === 'category_view') {
+    if (currentView === 'category_view' && selectedCategoryNav) {
       categoryToFetch = selectedCategoryNav;
     } else if (currentView === 'products') {
       supplierToFetch = selectedSupplierId;
@@ -150,14 +136,10 @@ function App() {
     setProductToEdit(null);
   };
 
-  /**
-   * `handleProductUpdated`
-   * Se ejecuta cuando se actualiza un producto. Refresca la lista de productos según la vista actual.
-   */
   const handleProductUpdated = () => {
     let categoryToFetch = null;
     let supplierToFetch = null;
-    if (currentView === 'category_view') {
+    if (currentView === 'category_view' && selectedCategoryNav) {
       categoryToFetch = selectedCategoryNav;
     } else if (currentView === 'products') {
       supplierToFetch = selectedSupplierId;
@@ -167,17 +149,13 @@ function App() {
     setProductToEdit(null);
   };
 
-  /**
-   * `handleDeleteProduct`
-   * Maneja la eliminación de un producto. Pide confirmación y luego llama a la API.
-   */
   const handleDeleteProduct = async (productId) => {
     if (window.confirm('¿Estás seguro de que quieres eliminar este producto?')) {
       try {
         await axios.delete(`${API_BASE_URL}/api/products/${productId}`);
         let categoryToFetch = null;
         let supplierToFetch = null;
-        if (currentView === 'category_view') {
+        if (currentView === 'category_view' && selectedCategoryNav) {
           categoryToFetch = selectedCategoryNav;
         } else if (currentView === 'products') {
           supplierToFetch = selectedSupplierId;
@@ -193,32 +171,19 @@ function App() {
     }
   };
 
-  /**
-   * `handleEditProduct`
-   * Prepara el formulario para editar un producto existente.
-   */
   const handleEditProduct = (product) => {
     setProductToEdit(product);
     setShowProductForm(true);
     setEditingCell(null);
   };
 
-  /**
-   * `handleCancelProductEdit`
-   * Cancela la edición de un producto y cierra el formulario.
-   */
   const handleCancelProductEdit = () => {
     setProductToEdit(null);
     setShowProductForm(false);
   };
 
-  // Campos que pueden ser editados directamente en la tabla
   const editableFields = ['stock_minimo', 'inventario_actual'];
 
-  /**
-   * `handleDoubleClick`
-   * Activa la edición en línea de una celda al hacer doble clic.
-   */
   const handleDoubleClick = (productId, fieldName, currentValue) => {
     if (editableFields.includes(fieldName)) {
       setEditingCell({ productId, fieldName });
@@ -226,19 +191,10 @@ function App() {
     }
   };
 
-  /**
-   * `handleChange`
-   * Actualiza el valor temporal de la celda mientras se edita.
-   */
   const handleChange = (e) => {
     setTempCellValue(e.target.value);
   };
 
-  /**
-   * `handleSaveInlineEdit`
-   * Guarda los cambios de una edición en línea en la base de datos.
-   * Calcula `stock_maximo` y `cantidad_solicitada` automáticamente.
-   */
   const handleSaveInlineEdit = async (productId, fieldName, newValue) => {
     try {
       const parsedValue = parseInt(newValue);
@@ -247,7 +203,7 @@ function App() {
         setEditingCell(null);
         let categoryToFetch = null;
         let supplierToFetch = null;
-        if (currentView === 'category_view') {
+        if (currentView === 'category_view' && selectedCategoryNav) {
           categoryToFetch = selectedCategoryNav;
         } else if (currentView === 'products') {
           supplierToFetch = selectedSupplierId;
@@ -274,7 +230,7 @@ function App() {
 
       let categoryToFetch = null;
       let supplierToFetch = null;
-      if (currentView === 'category_view') {
+      if (currentView === 'category_view' && selectedCategoryNav) {
         categoryToFetch = selectedCategoryNav;
       } else if (currentView === 'products') {
         supplierToFetch = selectedSupplierId;
@@ -287,7 +243,7 @@ function App() {
       setError('Error al guardar el cambio. Verifica que el valor sea válido y el backend esté funcionando.');
       let categoryToFetch = null;
       let supplierToFetch = null;
-      if (currentView === 'category_view') {
+      if (currentView === 'category_view' && selectedCategoryNav) {
         categoryToFetch = selectedCategoryNav;
       } else if (currentView === 'products') {
         supplierToFetch = selectedSupplierId;
@@ -302,19 +258,10 @@ function App() {
     }
   };
 
-  /**
-   * `handleBlur`
-   * Se activa cuando la celda editable pierde el foco. Guarda el cambio.
-   */
   const handleBlur = (productId, fieldName) => {
     handleSaveInlineEdit(productId, fieldName, tempCellValue);
   };
 
-  /**
-   * `handleKeyDown`
-   * Maneja las pulsaciones de teclado en la celda editable.
-   * Enter guarda, Escape cancela la edición.
-   */
   const handleKeyDown = (e, productId, fieldName) => {
     if (e.key === 'Enter') {
       e.target.blur();
@@ -324,10 +271,6 @@ function App() {
     }
   };
 
-  /**
-   * `handleActivateHighSeason`
-   * Activa la temporada alta, aumentando el stock mínimo de todos los productos en un 30%.
-   */
   const handleActivateHighSeason = async () => {
     if (window.confirm('¿Estás seguro de que quieres activar la temporada alta (aumentar Stock Mínimo en 30% para todos los productos)? Esto también ajustará el Stock Máximo y la Cantidad Solicitada.')) {
       try {
@@ -336,7 +279,7 @@ function App() {
         setMessage('¡Temporada alta activada y productos ajustados!');
         let categoryToFetch = null;
         let supplierToFetch = null;
-        if (currentView === 'category_view') {
+        if (currentView === 'category_view' && selectedCategoryNav) {
           categoryToFetch = selectedCategoryNav;
         } else if (currentView === 'products') {
           supplierToFetch = selectedSupplierId;
@@ -352,10 +295,6 @@ function App() {
     }
   };
 
-  /**
-   * `handleDeactivateHighSeason`
-   * Desactiva la temporada alta, restaurando el stock mínimo a sus valores base.
-   */
   const handleDeactivateHighSeason = async () => {
     if (window.confirm('¿Estás seguro de que quieres desactivar la temporada alta (restaurar Stock Mínimo a valores base para todos los productos)? Esto también ajustará el Stock Máximo y la Cantidad Solicitada.')) {
       try {
@@ -364,7 +303,7 @@ function App() {
         setMessage('¡Temporada alta desactivada y productos restaurados!');
         let categoryToFetch = null;
         let supplierToFetch = null;
-        if (currentView === 'category_view') {
+        if (currentView === 'category_view' && selectedCategoryNav) {
           categoryToFetch = selectedCategoryNav;
         } else if (currentView === 'products') {
           supplierToFetch = selectedSupplierId;
@@ -380,18 +319,10 @@ function App() {
     }
   };
 
-  /**
-   * `handlePrint`
-   * Llama a la función de impresión del navegador.
-   */
   const handlePrint = () => {
     window.print();
   };
 
-  /**
-   * `openBajaModal`
-   * Abre el modal para dar de baja un producto.
-   */
   const openBajaModal = (product) => {
     setSelectedProductForAction(product);
     setActionQuantity('');
@@ -399,20 +330,11 @@ function App() {
     setShowBajaModal(true);
   };
 
-  /**
-   * `closeBajaModal`
-   * Cierra el modal "Dar de Baja".
-   */
   const closeBajaModal = () => {
     setShowBajaModal(false);
     setSelectedProductForAction(null);
   };
 
-  /**
-   * `submitBaja`
-   * Envía la solicitud para dar de baja un producto a la API.
-   * Realiza validaciones de cantidad.
-   */
   const submitBaja = async () => {
     if (!selectedProductForAction || !actionQuantity) {
       alert('Por favor, ingresa una cantidad válida.');
@@ -437,7 +359,7 @@ function App() {
       setMessage(`¡${quantity} unidades de "${selectedProductForAction.descripcion}" dadas de baja exitosamente!`);
       let categoryToFetch = null;
       let supplierToFetch = null;
-      if (currentView === 'category_view') {
+      if (currentView === 'category_view' && selectedCategoryNav) {
         categoryToFetch = selectedCategoryNav;
       } else if (currentView === 'products') {
         supplierToFetch = selectedSupplierId;
@@ -453,10 +375,6 @@ function App() {
     }
   };
 
-  /**
-   * `openDanadoModal`
-   * Abre el modal para marcar un producto como dañado.
-   */
   const openDanadoModal = (product) => {
     setSelectedProductForAction(product);
     setActionQuantity('');
@@ -464,20 +382,11 @@ function App() {
     setShowDanadoModal(true);
   };
 
-  /**
-   * `closeDanadoModal`
-   * Cierra el modal "Dañado".
-   */
   const closeDanadoModal = () => {
     setShowDanadoModal(false);
     setSelectedProductForAction(null);
   };
 
-  /**
-   * `submitDanado`
-   * Envía la solicitud para marcar un producto como dañado a la API.
-   * Realiza validaciones de cantidad.
-   */
   const submitDanado = async () => {
     if (!selectedProductForAction || !actionQuantity) {
       alert('Por favor, ingresa una cantidad válida.');
@@ -502,7 +411,7 @@ function App() {
       setMessage(`¡${quantity} unidades de "${selectedProductForAction.descripcion}" marcadas como dañadas y dadas de baja!`);
       let categoryToFetch = null;
       let supplierToFetch = null;
-      if (currentView === 'category_view') {
+      if (currentView === 'category_view' && selectedCategoryNav) {
         categoryToFetch = selectedCategoryNav;
       } else if (currentView === 'products') {
         supplierToFetch = selectedSupplierId;
@@ -518,16 +427,16 @@ function App() {
     }
   };
 
-  // --- Lógica de filtrado de productos para mostrar en la tabla principal ---
+  // Lógica de filtrado de productos para mostrar en la tabla principal
   const filteredProducts = products.filter(product => {
     const matchesSearch = searchTerm === '' ||
       product.referencia_articulo.toLowerCase().includes(searchTerm.toLowerCase()) ||
       product.descripcion.toLowerCase().includes(searchTerm.toLowerCase());
 
     let matchesCategory = true;
-    // Si estamos en la vista de categoría Y hay una categoría seleccionada en el nav
-    if (currentView === 'category_view' && selectedCategoryNav) {
-      matchesCategory = product.category === selectedCategoryNav;
+    // Si estamos en la vista de categoría Y la categoría 'Bar' está seleccionada
+    if (currentView === 'category_view' && selectedCategoryNav === 'Bar') {
+      matchesCategory = product.category === 'Bar';
     }
 
     let matchesSupplier = true;
@@ -539,20 +448,18 @@ function App() {
     return matchesSearch && matchesCategory && matchesSupplier;
   });
 
-  // Obtiene el nombre del proveedor seleccionado para mostrar en el título
   const selectedSupplierName = selectedSupplierId
     ? suppliersForNav.find(s => s.id === selectedSupplierId)?.name || 'Desconocido'
     : 'Todos los Productos';
 
-  // Obtiene el nombre de la categoría seleccionada para mostrar en el título
   const selectedCategoryName = selectedCategoryNav || 'Todos';
 
   // Filtra los productos que necesitan ser ordenados (cantidad_solicitada > 0)
   const productsToOrder = products.filter(product => product.cantidad_solicitada > 0);
 
-  // NUEVA LÓGICA: Productos pendientes de compra para la categoría "Bar" (o la categoría seleccionada)
+  // Lógica: Productos pendientes de compra para la categoría "Bar"
   const productsToOrderByCategory = productsToOrder.filter(product =>
-    selectedCategoryNav && product.category === selectedCategoryNav
+    product.category === 'Bar' // Siempre filtrar por 'Bar'
   );
 
 
@@ -607,44 +514,44 @@ function App() {
             setSelectedSupplierId(null);
             setSelectedCategoryNav(null); // Deseleccionar cualquier categoría
             setSearchTerm('');
-            setShowCategoryOrders(false); // Asegurar que no estamos en vista de órdenes por categoría
+            setShowCategoryOrders(false);
           }}
         >
           Todos los Productos
         </button>
 
-        {/* Botones de Categoría */}
-        {categories.map(category => (
-          <React.Fragment key={category.value}>
+        {/* Único botón de Categoría "Bar" */}
+        <React.Fragment key="Bar-category"> {/* Usamos React.Fragment para agrupar */}
             <button
-              className={currentView === 'category_view' && selectedCategoryNav === category.value && !showCategoryOrders ? 'nav-button active' : 'nav-button'}
+              className={currentView === 'category_view' && selectedCategoryNav === 'Bar' && !showCategoryOrders ? 'nav-button active' : 'nav-button'}
               onClick={() => {
-                setCurrentView('category_view'); // Nueva vista para categorías
+                setCurrentView('category_view');
                 setShowProductForm(false);
                 setProductToEdit(null);
-                setSelectedSupplierId(null); // Deseleccionar proveedor al cambiar a vista de categoría
-                setSelectedCategoryNav(category.value);
+                setSelectedSupplierId(null);
+                setSelectedCategoryNav('Bar'); // Seleccionar 'Bar'
                 setSearchTerm('');
-                setShowCategoryOrders(false); // Desactivar vista de órdenes por categoría
+                setShowCategoryOrders(false);
               }}
             >
-              {category.name}
+              Bar
             </button>
-            {/* Nuevo botón para "Pendientes de Compra" dentro de la categoría seleccionada */}
-            {currentView === 'category_view' && selectedCategoryNav === category.value && (
+            {/* Nuevo botón para "Pendientes de Compra" dentro de la categoría "Bar" */}
+            {currentView === 'category_view' && selectedCategoryNav === 'Bar' && (
                 <button
-                    className={showCategoryOrders && selectedCategoryNav === category.value ? 'nav-button sub-category-button active' : 'nav-button sub-category-button'}
+                    className={showCategoryOrders && selectedCategoryNav === 'Bar' ? 'nav-button sub-category-button active' : 'nav-button sub-category-button'}
                     onClick={() => {
                         setCurrentView('category_view'); // Se mantiene en vista de categoría
                         setShowCategoryOrders(true); // Activa la vista de órdenes por categoría
+                        setSelectedCategoryNav('Bar'); // Asegurar que Bar está seleccionado
                         setSearchTerm(''); // Limpia la búsqueda
                     }}
                 >
-                    Pendientes {category.name}
+                    Pendientes Bar
                 </button>
             )}
-          </React.Fragment>
-        ))}
+        </React.Fragment>
+
 
         {/* Botón "Productos Pendientes de Compra" (Todos) */}
         <button
@@ -656,7 +563,7 @@ function App() {
             setSelectedSupplierId(null);
             setSelectedCategoryNav(null);
             setSearchTerm('');
-            setShowCategoryOrders(false); // Asegurar que no estamos en vista de órdenes por categoría
+            setShowCategoryOrders(false);
           }}
         >
           Pendientes de Compra (Todos)
@@ -723,8 +630,8 @@ function App() {
         {/* Renderizado condicional para la vista de Productos General / Por Proveedor / Por Categoría */}
         {(currentView === 'products' || currentView === 'category_view') && (
           <>
-            {/* Botón para añadir nuevo producto (oculto si el formulario está abierto) */}
-            {!showProductForm && !showCategoryOrders && ( // No mostrar si estamos en pendientes por categoría
+            {/* Botón para añadir nuevo producto (oculto si el formulario está abierto o en vista de pendientes por categoría) */}
+            {!showProductForm && !showCategoryOrders && (
               <button className="add-product-button" onClick={() => setShowProductForm(true)}>
                 Añadir Nuevo Producto
               </button>
@@ -738,10 +645,10 @@ function App() {
                 onProductUpdated={handleProductUpdated}
                 onCancelEdit={handleCancelProductEdit}
                 suppliers={suppliersForNav}
-                categories={categories}
+                categories={categories} // Pasamos la lista de categorías simplificada
                 API_BASE_URL={API_BASE_URL}
-                // Preseleccionar categoría si estamos en una vista de categoría específica
-                defaultCategory={currentView === 'category_view' ? selectedCategoryNav : null}
+                // Preseleccionar categoría si estamos en la vista 'Bar'
+                defaultCategory={currentView === 'category_view' && selectedCategoryNav === 'Bar' ? 'Bar' : null}
               />
             )}
 
@@ -772,7 +679,7 @@ function App() {
                   <p>Cargando productos...</p>
                 ) : error ? (
                   <p style={{ color: 'red' }}>{error}</p>
-                ) : (showCategoryOrders ? productsToOrderByCategory : filteredProducts).length === 0 ? ( // Ajuste aquí para mostrar los productos correctos
+                ) : (showCategoryOrders ? productsToOrderByCategory : filteredProducts).length === 0 ? (
                   <p>No se encontraron productos {searchTerm ? `con el término "${searchTerm}"` : ''}
                     {currentView === 'products' && selectedSupplierId ? ` para ${selectedSupplierName}` : ''}
                     {currentView === 'category_view' && selectedCategoryNav && !showCategoryOrders ? ` en la categoría "${selectedCategoryNav}"` : ''}
@@ -806,7 +713,6 @@ function App() {
                           <td>{product.presentacion}</td>
                           <td>{product.category}</td>
                           <td>{product.stock_minimo_base}</td>
-                          {/* Celda editable para Stock Mínimo */}
                           <td
                             onDoubleClick={() => handleDoubleClick(product.id, 'stock_minimo', product.stock_minimo)}
                             className="editable-cell"
@@ -825,7 +731,6 @@ function App() {
                             )}
                           </td>
                           <td>{product.stock_maximo}</td>
-                          {/* Celda editable para Inventario Actual */}
                           <td
                             onDoubleClick={() => handleDoubleClick(product.id, 'inventario_actual', product.inventario_actual)}
                             className="editable-cell"
@@ -846,7 +751,6 @@ function App() {
                           <td>{product.cantidad_solicitada}</td>
                           <td>{product.Supplier ? product.Supplier.name : 'N/A'}</td>
                           <td>
-                            {/* Botones de acción para cada producto */}
                             <button
                               className="action-button edit-button"
                               onClick={() => handleEditProduct(product)}
@@ -937,16 +841,8 @@ function App() {
 
       {/* MODAL PARA DAR DE BAJA */}
       {showBajaModal && selectedProductForAction && (
-        <div className="modal-overlay" style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex',
-          justifyContent: 'center', alignItems: 'center', zIndex: 1000
-        }}>
-          <div className="modal-content" style={{
-            backgroundColor: 'white', padding: '30px', borderRadius: '8px',
-            maxWidth: '500px', width: '90%', boxShadow: '0 4px 8px rgba(0,0,0,0.2)',
-            display: 'flex', flexDirection: 'column', gap: '15px'
-          }}>
+        <div className="modal-overlay">
+          <div className="modal-content">
             <h3>Dar de Baja: {selectedProductForAction.descripcion}</h3>
             <p>Inventario Actual: {selectedProductForAction.inventario_actual}</p>
             <label>
@@ -958,7 +854,6 @@ function App() {
                 min="1"
                 max={selectedProductForAction.inventario_actual}
                 className="modal-input"
-                style={{ width: '100%', padding: '8px', margin: '5px 0' }}
               />
             </label>
             <label>
@@ -968,10 +863,9 @@ function App() {
                 onChange={(e) => setActionDescription(e.target.value)}
                 rows="3"
                 className="modal-textarea"
-                style={{ width: '100%', padding: '8px', margin: '5px 0' }}
               ></textarea>
             </label>
-            <div className="modal-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+            <div className="modal-actions">
               <button onClick={closeBajaModal} className="button-cancel">Cancelar</button>
               <button onClick={submitBaja} className="button-confirm">Confirmar Baja</button>
             </div>
@@ -981,16 +875,8 @@ function App() {
 
       {/* MODAL PARA PRODUCTO DAÑADO */}
       {showDanadoModal && selectedProductForAction && (
-        <div className="modal-overlay" style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex',
-          justifyContent: 'center', alignItems: 'center', zIndex: 1000
-        }}>
-          <div className="modal-content" style={{
-            backgroundColor: 'white', padding: '30px', borderRadius: '8px',
-            maxWidth: '500px', width: '90%', boxShadow: '0 4px 8px rgba(0,0,0,0.2)',
-            display: 'flex', flexDirection: 'column', gap: '15px'
-          }}>
+        <div className="modal-overlay">
+          <div className="modal-content">
             <h3>Marcar como Dañado: {selectedProductForAction.descripcion}</h3>
             <p>Inventario Actual: {selectedProductForAction.inventario_actual}</p>
             <label>
@@ -1002,7 +888,6 @@ function App() {
                 min="1"
                 max={selectedProductForAction.inventario_actual}
                 className="modal-input"
-                style={{ width: '100%', padding: '8px', margin: '5px 0' }}
               />
             </label>
             <label>
@@ -1012,10 +897,9 @@ function App() {
                 onChange={(e) => setActionDescription(e.target.value)}
                 rows="3"
                 className="modal-textarea"
-                style={{ width: '100%', padding: '8px', margin: '5px 0' }}
               ></textarea>
             </label>
-            <div className="modal-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+            <div className="modal-actions">
               <button onClick={closeDanadoModal} className="button-cancel">Cancelar</button>
               <button onClick={submitDanado} className="button-confirm">Confirmar Daño</button>
             </div>
