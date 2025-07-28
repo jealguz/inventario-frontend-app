@@ -694,7 +694,7 @@ function App() {
                         <th>Descripción</th>
                         <th>Unidad</th>
                         <th>Presentación</th>
-                        <th>Categoría</th>
+                        <th>Categoría</th> {/* Nueva columna para categoría */}
                         <th>Stock Mínimo Base</th>
                         <th>Stock Mínimo</th>
                         <th>Stock Máximo</th>
@@ -711,7 +711,7 @@ function App() {
                           <td>{product.descripcion}</td>
                           <td>{product.unidad}</td>
                           <td>{product.presentacion}</td>
-                          <td>{product.category}</td>
+                          <td>{product.category}</td> {/* Mostrar la categoría */}
                           <td>{product.stock_minimo_base}</td>
                           <td
                             onDoubleClick={() => handleDoubleClick(product.id, 'stock_minimo', product.stock_minimo)}
