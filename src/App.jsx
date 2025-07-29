@@ -70,11 +70,12 @@ function App() {
     } finally {
       setLoading(false);
     }
-  }, [API_BASE_URL]); // Añadir API_BASE_URL a las dependencias de useCallback
+  }, [API_BASE_URL]);
 
   const fetchSuppliersForNav = useCallback(async () => {
     try {
       setSuppliersNavLoading(true);
+      // MODIFICADO: Fetch de TODOS los proveedores para que App.js pueda filtrarlos en el frontend
       const response = await axios.get(`${API_BASE_URL}/api/suppliers`);
       setSuppliersForNav(response.data);
       setSuppliersNavError(null);
@@ -84,7 +85,7 @@ function App() {
     } finally {
       setSuppliersNavLoading(false);
     }
-  }, [API_BASE_URL]); // Añadir API_BASE_URL a las dependencias de useCallback
+  }, [API_BASE_URL]);
 
   // --- Efectos (useEffect) ---
 
@@ -97,6 +98,7 @@ function App() {
     let supplierToFetch = null;
 
     // MODIFICADO: Añadir 'bar_section' a las vistas que no necesitan fetchProducts
+    // (ya que BarSection tiene su propia lógica de fetch)
     if (currentView === 'history' || currentView === 'suppliers' || currentView === 'bar_section') {
       return;
     }
@@ -113,9 +115,6 @@ function App() {
       supplierToFetch = null;
     }
 
-    // Si estamos en la vista de "pendientes de compra por categoría",
-    // el filtrado se hará directamente sobre `productsToOrder` que se calcula en el front.
-    // Esto ya lo tienes, solo aseguramos que no se haga un fetch duplicado si no es necesario.
     if (!showCategoryOrders) {
       fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
     }
@@ -129,7 +128,7 @@ function App() {
     let supplierToFetch = null;
     if (currentView === 'category_view' && selectedCategoryNav) {
       categoryToFetch = selectedCategoryNav;
-    } else if (currentView === 'products' && selectedSupplierId) { // Añadir selectedSupplierId aquí
+    } else if (currentView === 'products' && selectedSupplierId) {
       supplierToFetch = selectedSupplierId;
     }
     fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
@@ -142,7 +141,7 @@ function App() {
     let supplierToFetch = null;
     if (currentView === 'category_view' && selectedCategoryNav) {
       categoryToFetch = selectedCategoryNav;
-    } else if (currentView === 'products' && selectedSupplierId) { // Añadir selectedSupplierId aquí
+    } else if (currentView === 'products' && selectedSupplierId) {
       supplierToFetch = selectedSupplierId;
     }
     fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
@@ -158,7 +157,7 @@ function App() {
         let supplierToFetch = null;
         if (currentView === 'category_view' && selectedCategoryNav) {
           categoryToFetch = selectedCategoryNav;
-        } else if (currentView === 'products' && selectedSupplierId) { // Añadir selectedSupplierId aquí
+        } else if (currentView === 'products' && selectedSupplierId) {
           supplierToFetch = selectedSupplierId;
         }
         fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
@@ -442,6 +441,7 @@ function App() {
 
     let matchesSupplier = true;
     // Si estamos en la vista de productos Y hay un proveedor seleccionado en el nav
+    // Este filtro es para la tabla principal, no para los botones del nav.
     if (currentView === 'products' && selectedSupplierId) {
       matchesSupplier = product.supplierId === selectedSupplierId;
     }
@@ -453,7 +453,7 @@ function App() {
     ? suppliersForNav.find(s => s.id === selectedSupplierId)?.name || 'Desconocido'
     : 'Todos los Productos';
 
-  const selectedCategoryName = selectedCategoryNav || 'Todos'; // Esta variable no se usa directamente en el renderizado final
+  const selectedCategoryName = selectedCategoryNav || 'Todos';
 
   // Filtra los productos que necesitan ser ordenados (cantidad_solicitada > 0)
   const productsToOrder = products.filter(product => product.cantidad_solicitada > 0);
@@ -596,8 +596,8 @@ function App() {
             setCurrentView('bar_section'); // Establece la nueva vista para el componente BarSection
             setShowProductForm(false);
             setProductToEdit(null);
-            setSelectedSupplierId(null);
-            setSelectedCategoryNav(null);
+            setSelectedSupplierId(null); // Limpiar proveedor seleccionado global
+            setSelectedCategoryNav(null); // Limpiar categoría seleccionada global
             setSearchTerm('');
             setShowCategoryOrders(false);
           }}
@@ -606,30 +606,37 @@ function App() {
         </button>
         {/* FIN MODIFICADO */}
 
-        {/* Botones de Proveedor (Siempre visibles) */}
+        {/* Botones de Proveedor (Filtrados dinámicamente) */}
         {suppliersNavLoading ? (
           <span className="nav-loading">Cargando proveedores...</span>
         ) : suppliersNavError ? (
           <span className="nav-error">Error al cargar proveedores.</span>
         ) : (
-          suppliersForNav.map(supplier => (
-            <button
-              key={supplier.id}
-              // Active si currentView es 'products' y este proveedor está seleccionado
-              className={currentView === 'products' && selectedSupplierId === supplier.id ? 'nav-button active' : 'nav-button'}
-              onClick={() => {
-                setCurrentView('products'); // Asegurar que estamos en la vista de productos
-                setShowProductForm(false);
-                setProductToEdit(null);
-                setSelectedSupplierId(supplier.id);
-                setSelectedCategoryNav(null); // Deseleccionar categoría al seleccionar proveedor
-                setSearchTerm('');
-                setShowCategoryOrders(false);
-              }}
-            >
-              {supplier.name}
-            </button>
-          ))
+          // MODIFICADO: Lógica de filtrado de proveedores para la barra de navegación
+          suppliersForNav
+            .filter(supplier =>
+              (currentView === 'bar_section' && supplier.isBarSupplier) ||     // Si estoy en la Sección del Bar, MUESTRA SOLO los proveedores del bar
+              (currentView !== 'bar_section' && !supplier.isBarSupplier)       // Si NO estoy en la Sección del Bar, MUESTRA SOLO los proveedores que NO son del bar
+            )
+            .map(supplier => (
+              <button
+                key={supplier.id}
+                // Active si currentView es 'products' Y este proveedor está seleccionado
+                // (Esto es para cuando no estás en la vista del bar y seleccionas un proveedor específico)
+                className={currentView === 'products' && selectedSupplierId === supplier.id ? 'nav-button active' : 'nav-button'}
+                onClick={() => {
+                  setCurrentView('products'); // Al seleccionar un proveedor, ir a la vista general de productos
+                  setShowProductForm(false);
+                  setProductToEdit(null);
+                  setSelectedSupplierId(supplier.id); // Establecer el proveedor seleccionado
+                  setSelectedCategoryNav(null); // Deseleccionar cualquier categoría
+                  setSearchTerm('');
+                  setShowCategoryOrders(false);
+                }}
+              >
+                {supplier.name}
+              </button>
+            ))
         )}
 
         {/* Botón "Gestión de Proveedores" */}
@@ -666,7 +673,7 @@ function App() {
                 productToEdit={productToEdit}
                 onProductUpdated={handleProductUpdated}
                 onCancelEdit={handleCancelProductEdit}
-                suppliers={suppliersForNav}
+                suppliers={suppliersForNav} // Pasa todos los proveedores
                 categories={categories} // Pasamos la lista de categorías simplificada
                 API_BASE_URL={API_BASE_URL}
                 // Preseleccionar categoría si estamos en la vista 'Bar'
@@ -727,8 +734,8 @@ function App() {
                       </tr>
                     </thead>
                     <tbody>
-                      {(showCategoryOrders ? productsToOrderByCategory : filteredProducts).map((product) => (
-                        <tr key={product.id}>
+                      {(showCategoryOrders && selectedCategoryNav === 'Bar' ? productsToOrderByCategory : filteredProducts).map((product) => (
+                        <tr key={product.id} className={product.inventario_actual <= product.stock_minimo ? 'low-stock' : ''}>
                           <td>{product.referencia_articulo}</td>
                           <td>{product.descripcion}</td>
                           <td>{product.unidad}</td>
@@ -770,33 +777,15 @@ function App() {
                               product.inventario_actual
                             )}
                           </td>
-                          <td>{product.cantidad_solicitada}</td>
+                          <td className={product.cantidad_solicitada > 0 ? 'highlight-requested-quantity' : ''}>
+                            {product.cantidad_solicitada}
+                          </td>
                           <td>{product.Supplier ? product.Supplier.name : 'N/A'}</td>
-                          <td>
-                            <button
-                              className="action-button edit-button"
-                              onClick={() => handleEditProduct(product)}
-                            >
-                              Editar
-                            </button>
-                            <button
-                              className="action-button delete-button"
-                              onClick={() => handleDeleteProduct(product.id)}
-                            >
-                              Eliminar
-                            </button>
-                            <button
-                              className="action-button baja-button"
-                              onClick={() => openBajaModal(product)}
-                            >
-                              Dar de Baja
-                            </button>
-                            <button
-                              className="action-button danado-button"
-                              onClick={() => openDanadoModal(product)}
-                            >
-                              Dañado
-                            </button>
+                          <td className="actions-cell">
+                            <button className="action-button edit-button" onClick={() => handleEditProduct(product)}>Editar</button>
+                            <button className="action-button delete-button" onClick={() => handleDeleteProduct(product.id)}>Eliminar</button>
+                            <button className="action-button baja-button" onClick={() => openBajaModal(product)}>Baja</button>
+                            <button className="action-button danado-button" onClick={() => openDanadoModal(product)}>Dañado</button>
                           </td>
                         </tr>
                       ))}
