@@ -46,6 +46,34 @@
   box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
 }
 
+/* NUEVOS ESTILOS PARA EL CHECKBOX */
+.supplier-form .checkbox-group {
+  display: flex; /* Usa flexbox para alinear el checkbox y el label */
+  align-items: center; /* Centra verticalmente */
+  gap: 10px; /* Espacio entre el checkbox y el label */
+  margin-top: 20px; /* Un poco de espacio arriba */
+  margin-bottom: 20px;
+}
+
+.supplier-form .checkbox-group input[type="checkbox"] {
+  /* Estilos para el propio checkbox */
+  width: 20px; /* Tamaño del checkbox */
+  height: 20px;
+  cursor: pointer;
+  /* Opcional: algunos estilos visuales */
+  accent-color: #007bff; /* Color del checkbox cuando está marcado (modern browsers) */
+  transform: scale(1.1); /* Un poco más grande */
+}
+
+.supplier-form .checkbox-group label {
+  /* Estilos para la etiqueta del checkbox */
+  margin-bottom: 0; /* Elimina el margen inferior que tenía label por defecto */
+  font-weight: normal; /* No tan negrita como otros labels si no quieres */
+  color: #333; /* Un color más oscuro para que se vea bien */
+  cursor: pointer; /* Indica que se puede hacer clic en el label */
+}
+
+
 .supplier-form .submit-button, .supplier-form .cancel-button {
   background-color: #28a745;
   color: white;
