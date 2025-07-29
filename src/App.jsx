@@ -63,6 +63,7 @@ function App() {
         params: params
       });
       setProducts(response.data);
+      // console.log('Productos cargados:', response.data); // Añadido para depuración de IDs
       setError(null);
     } catch (err) {
       console.error("Error al obtener los productos:", err);
@@ -200,15 +201,9 @@ function App() {
       const parsedValue = parseInt(newValue);
       if (isNaN(parsedValue)) {
         alert('Por favor, ingresa un número válido.');
-        setEditingCell(null);
-        let categoryToFetch = null;
-        let supplierToFetch = null;
-        if (currentView === 'category_view' && selectedCategoryNav) {
-          categoryToFetch = selectedCategoryNav;
-        } else if (currentView === 'products' && selectedSupplierId) {
-          supplierToFetch = selectedSupplierId;
-        }
-        fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
+        setEditingCell(null); // Resetear aquí si el valor no es válido
+        // Ya no es necesario un fetch aquí, solo si el valor era válido.
+        // El estado de productos se actualizará al re-renderizar la celda con el valor original.
         return;
       }
 
@@ -228,6 +223,7 @@ function App() {
 
       await axios.put(`${API_BASE_URL}/api/products/${productId}`, updateData);
 
+      // --- CAMBIO CLAVE AQUÍ: Asegurarse de que fetchProducts termine antes de resetear editingCell ---
       let categoryToFetch = null;
       let supplierToFetch = null;
       if (currentView === 'category_view' && selectedCategoryNav) {
@@ -235,12 +231,16 @@ function App() {
       } else if (currentView === 'products' && selectedSupplierId) {
         supplierToFetch = selectedSupplierId;
       }
-      fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
-      setEditingCell(null);
+      // Se añade 'await' para esperar a que fetchProducts termine de actualizar el estado 'products'
+      await fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
+
+      setEditingCell(null); // Ahora se resetea el estado después de que los productos se han actualizado
       setMessage('¡Producto actualizado exitosamente!');
+
     } catch (err) {
       console.error("Error al actualizar el producto en línea:", err.response ? err.response.data : err.message);
       setError('Error al guardar el cambio. Verifica que el valor sea válido y el backend esté funcionando.');
+      // En caso de error, también es bueno resetear el modo de edición y refrescar para mostrar el valor original.
       let categoryToFetch = null;
       let supplierToFetch = null;
       if (currentView === 'category_view' && selectedCategoryNav) {
@@ -248,7 +248,7 @@ function App() {
       } else if (currentView === 'products' && selectedSupplierId) {
         supplierToFetch = selectedSupplierId;
       }
-      fetchProducts(searchTerm, categoryToFetch, supplierToFetch);
+      await fetchProducts(searchTerm, categoryToFetch, supplierToFetch); // Refrescar para mostrar el valor original
       setEditingCell(null);
     } finally {
       setTimeout(() => {
@@ -267,6 +267,7 @@ function App() {
       e.target.blur();
     } else if (e.key === 'Escape') {
       setEditingCell(null);
+      // Restaurar el valor original si se presiona Escape
       setTempCellValue(products.find(p => p.id === productId)?.[fieldName] || '');
     }
   };
@@ -639,7 +640,7 @@ function App() {
                 {supplier.name}
               </button>
             ))
-        )}
+          )}
 
         {/* Botón "Gestión de Proveedores" */}
         <button
@@ -746,7 +747,7 @@ function App() {
                               <input
                                 type="number"
                                 value={tempCellValue}
-                                onChange={handleChange}
+                                onChange={handleChange} // Usa la función handleChange definida
                                 onBlur={() => handleBlur(product.id, 'stock_minimo')}
                                 onKeyDown={(e) => handleKeyDown(e, product.id, 'stock_minimo')}
                                 autoFocus
@@ -764,7 +765,7 @@ function App() {
                               <input
                                 type="number"
                                 value={tempCellValue}
-                                onChange={e => setTempCellValue(e.target.value)}
+                                onChange={handleChange} // Usa la función handleChange definida
                                 onBlur={() => handleBlur(product.id, 'inventario_actual')}
                                 onKeyDown={(e) => handleKeyDown(e, product.id, 'inventario_actual')}
                                 autoFocus
