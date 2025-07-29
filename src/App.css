@@ -13,7 +13,7 @@
     --bg-dark: #adb5bd;
     --border-color: #dee2e6;
     --shadow-light: rgba(0, 0, 0, 0.1);
-    --spacing-unit: 16px;
+    --spacing-unit: 14px; /* Ligeramente reducido */
 }
 
 body {
@@ -22,34 +22,35 @@ body {
     padding: 0;
     background-color: var(--bg-light);
     color: var(--text-color-dark);
-    line-height: 1.6;
+    line-height: 1.5; /* Ligeramente más compacto */
+    font-size: 0.95em; /* Tamaño de fuente base ligeramente más pequeño */
 }
 
 .App {
     text-align: center;
-    padding: 20px;
-    max-width: 1200px;
+    padding: 15px; /* Reducido */
+    max-width: 1100px; /* Reducido para una apariencia más compacta */
     margin: 0 auto;
-    background-color: #fdfffe; /* Mantienes tu color de fondo original */
-    box-shadow: 0 0 15px rgba(0,0,0,0.05); /* Sutil sombra para dar profundidad */
-    border-radius: 8px; /* Bordes ligeramente redondeados para la app */
-    min-height: calc(100vh - 40px); /* Ajuste para que ocupe casi toda la altura visible */
+    background-color: #fdfffe;
+    box-shadow: 0 0 10px rgba(0,0,0,0.04); /* Sombra más sutil */
+    border-radius: 6px; /* Bordes ligeramente menos redondeados */
+    min-height: calc(100vh - 30px); /* Ajuste para que ocupe casi toda la altura visible */
     display: flex;
     flex-direction: column;
 }
 
 .App-header {
-    margin-bottom: 30px;
+    margin-bottom: 25px; /* Reducido */
     background-color: var(--primary-color);
     color: var(--text-color-light);
-    padding: 20px 0;
-    border-radius: 8px 8px 0 0; /* Solo arriba para que se integre con el App contenedor */
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    padding: 15px 0; /* Reducido */
+    border-radius: 6px 6px 0 0;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08); /* Sombra más sutil */
 }
 
 .App-header h1 {
     margin: 0;
-    font-size: 2.5em;
+    font-size: 2.2em; /* Reducido */
 }
 
 /* ------------------------------------- */
@@ -57,66 +58,51 @@ body {
 /* ------------------------------------- */
 
 .inventory-table-container {
-    /* Este contenedor es CRUCIAL para el scroll horizontal en móviles */
     overflow-x: auto;
-    margin-top: 20px;
-    border: 1px solid var(--border-color); /* Borde para todo el contenedor de la tabla */
-    border-radius: 8px; /* Bordes redondeados */
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05); /* Sombra sutil */
+    margin-top: 15px; /* Reducido */
+    border: 1px solid var(--border-color);
+    border-radius: 6px; /* Reducido */
+    box-shadow: 0 1px 6px rgba(0,0,0,0.04); /* Sombra más sutil */
 }
 
 .inventory-table {
     width: 100%;
     border-collapse: collapse;
-    /* margin-top: 20px; */ /* Eliminado porque lo maneja el contenedor */
-    table-layout: auto; /* Cambiado a auto para que las columnas ajusten su contenido,
-                          o puedes mantener 'fixed' si quieres controlarlas explícitamente.
-                          Si 'auto' causa problemas, vuelve a 'fixed' y ajusta los 'width' */
-    min-width: 900px; /* Ancho mínimo para la tabla para forzar scroll en pantallas pequeñas */
+    table-layout: auto;
+    min-width: 800px; /* Ancho mínimo reducido */
 }
 
 .inventory-table th,
 .inventory-table td {
     border: 1px solid var(--border-color);
-    padding: 8px; /* Ajustado para un poco más de espacio */
+    padding: 6px; /* Ajustado para hacerlo más pequeño */
     text-align: left;
-    font-size: 0.95em; /* Ligeramente más grande para mejor legibilidad */
+    font-size: 0.85em; /* Reducido */
     word-wrap: break-word;
-    vertical-align: middle; /* Centra el contenido verticalmente */
+    vertical-align: middle;
 }
 
 .inventory-table th {
-    background-color: var(--primary-color); /* Color azul para los encabezados */
+    background-color: var(--primary-color);
     color: var(--text-color-light);
     font-weight: bold;
     text-align: center;
-    position: sticky; /* Encabezados pegajosos al hacer scroll horizontal */
+    position: sticky;
     top: 0;
-    z-index: 10; /* Asegura que estén por encima del contenido al hacer scroll */
+    z-index: 10;
 }
 
-/* Ajuste de anchos para columnas específicas (mantenemos los tuyos, pero con 'auto' funcionará mejor) */
-/* Si mantienes table-layout: fixed, estas reglas son más importantes */
-.inventory-table th:nth-child(1), .inventory-table td:nth-child(1) { width: 8%; text-align: center; } /* Ref. Artículo */
-.inventory-table th:nth-child(2), .inventory-table td:nth-child(2) { width: 18%; } /* Descripción */
-.inventory-table th:nth-child(3), .inventory-table td:nth-child(3) { width: 6%; text-align: center; } /* Unidad */
-.inventory-table th:nth-child(4), .inventory-table td:nth-child(4) { width: 7%; } /* Presentación */
-.inventory-table th:nth-child(5), .inventory-table td:nth-child(5) { width: 8%; text-align: center; } /* Categoría */
-.inventory-table th:nth-child(6), .inventory-table td:nth-child(6) { width: 7%; text-align: center; } /* Stock Mínimo Base */
-.inventory-table th:nth-child(7), .inventory-table td:nth-child(7) { width: 7%; text-align: center; } /* Stock Mínimo */
-.inventory-table th:nth-child(8), .inventory-table td:nth-child(8) { width: 7%; text-align: center; } /* Stock Máximo */
-.inventory-table th:nth-child(9), .inventory-table td:nth-child(9) { width: 7%; text-align: center; } /* Inventario Actual */
-.inventory-table th:nth-child(10), .inventory-table td:nth-child(10) { width: 8%; text-align: center; } /* Cantidad Solicitada */
-.inventory-table th:nth-child(11), .inventory-table td:nth-child(11) { width: 10%; } /* Proveedor */
-.inventory-table th:nth-child(12), .inventory-table td:nth-child(12) { width: 7%; text-align: center; } /* Acciones - Ajustado para ser más compacto */
-
+/* Ajuste de anchos para columnas específicas (opcional, si table-layout: fixed) */
+/* .inventory-table th:nth-child(1), .inventory-table td:nth-child(1) { width: 8%; text-align: center; }
+.inventory-table th:nth-child(2), .inventory-table td:nth-child(2) { width: 18%; }
+... */
 
 .inventory-table tbody tr:nth-child(even) {
-    background-color: var(--bg-medium); /* Un gris más claro */
+    background-color: var(--bg-medium);
 }
 
 .inventory-table tbody tr:hover {
-    background-color: #e2f0ff; /* Resalta en azul claro al pasar el ratón */
+    background-color: #e2f0ff;
 }
 
 /* Celda editable */
@@ -127,25 +113,25 @@ body {
 }
 
 .editable-cell:hover {
-    background-color: #dbeaff; /* Un azul más intenso al hacer hover sobre celda editable */
+    background-color: #dbeaff;
 }
 
 .editable-cell input {
-    width: calc(100% - 10px); /* Ajustado para padding y borde */
-    padding: 5px; /* Un poco más de padding */
-    border: 2px solid var(--primary-color); /* Borde más visible */
-    border-radius: 4px; /* Bordes ligeramente redondeados */
+    width: calc(100% - 8px); /* Ajustado para padding y borde */
+    padding: 3px; /* Reducido */
+    border: 1px solid var(--primary-color); /* Borde más delgado */
+    border-radius: 3px; /* Menos redondeado */
     box-sizing: border-box;
-    font-size: 1em; /* Un poco más grande para mejor input */
+    font-size: 0.9em; /* Reducido */
     text-align: center;
-    height: 100%; /* Asegura que el input ocupe la altura de la celda */
+    height: 100%;
     transition: all 0.2s ease;
-    box-shadow: 0 0 5px rgba(0, 123, 255, 0.2);
+    box-shadow: 0 0 3px rgba(0, 123, 255, 0.15); /* Sombra más sutil */
 }
 
 /* Resaltar cantidad solicitada */
 .highlight-requested-quantity {
-    background-color: var(--warning-color); /* Amarillo */
+    background-color: var(--warning-color);
     font-weight: bold;
     color: var(--text-color-dark);
 }
@@ -157,11 +143,11 @@ body {
 button {
     background-color: var(--primary-color);
     color: white;
-    padding: 10px 20px;
+    padding: 8px 15px; /* Reducido */
     border: none;
-    border-radius: 5px;
+    border-radius: 4px; /* Reducido */
     cursor: pointer;
-    font-size: 0.9em;
+    font-size: 0.85em; /* Reducido */
     transition: background-color 0.3s ease, transform 0.2s ease;
     white-space: nowrap;
 }
@@ -182,10 +168,10 @@ button:disabled {
 }
 
 .add-product-button {
-    background-color: var(--accent-color); /* Verde */
-    margin-bottom: 20px;
-    padding: 10px 20px;
-    font-size: 0.9em;
+    background-color: var(--accent-color);
+    margin-bottom: 15px; /* Reducido */
+    padding: 8px 15px; /* Reducido */
+    font-size: 0.85em; /* Reducido */
 }
 
 .add-product-button:hover {
@@ -195,18 +181,18 @@ button:disabled {
 /* Botones de acción en tabla */
 .action-buttons {
     display: flex;
-    gap: 5px; /* Espacio entre botones */
-    justify-content: center; /* Centrar los botones en la celda */
-    flex-wrap: wrap; /* Permite que los botones se envuelvan si no hay espacio */
+    gap: 3px; /* Reducido para que estén más juntos */
+    justify-content: center;
+    flex-wrap: wrap;
 }
 
 .action-button {
-    padding: 5px 8px;
+    padding: 3px 6px; /* Reducido para hacer los botones más pequeños */
     border: none;
-    border-radius: 4px;
+    border-radius: 3px; /* Reducido */
     cursor: pointer;
-    font-size: 0.75em;
-    margin: 0; /* Eliminar margen para que el 'gap' del flexbox lo maneje */
+    font-size: 0.65em; /* Más pequeño para que el texto quepa mejor */
+    margin: 0;
     transition: background-color 0.3s ease;
     white-space: nowrap;
 }
@@ -227,25 +213,25 @@ button:disabled {
 /* --- SECCIÓN DE NAVEGACIÓN PRINCIPAL --- */
 /* ------------------------------------- */
 .main-nav {
-    margin-bottom: 25px;
-    background-color: var(--bg-medium); /* Un gris más agradable */
-    padding: 10px; /* Un poco más de padding */
-    border-radius: 8px;
+    margin-bottom: 20px; /* Reducido */
+    background-color: var(--bg-medium);
+    padding: 8px; /* Reducido */
+    border-radius: 6px; /* Reducido */
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 10px; /* Más espacio entre los botones de navegación */
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1); /* Sombra sutil */
+    gap: 8px; /* Reducido */
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08); /* Sombra sutil */
 }
 
 .nav-button {
     background-color: #f0f0f0;
     color: var(--text-color-dark);
-    padding: 8px 15px; /* Ajustado para mejor tacto */
+    padding: 6px 12px; /* Reducido */
     border: 1px solid var(--border-color);
-    border-radius: 5px;
+    border-radius: 4px; /* Reducido */
     cursor: pointer;
-    font-size: 0.9em; /* Ligeramente más grande */
+    font-size: 0.85em; /* Reducido */
     transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
     white-space: nowrap;
 }
@@ -268,10 +254,10 @@ button:disabled {
 }
 
 .nav-loading, .nav-error {
-    font-size: 0.85em;
+    font-size: 0.8em; /* Reducido */
     color: var(--secondary-color);
-    margin: 0 10px;
-    display: flex; /* Para centrar el texto si es largo */
+    margin: 0 8px; /* Reducido */
+    display: flex;
     align-items: center;
 }
 
@@ -280,10 +266,9 @@ button:disabled {
     font-weight: bold;
 }
 
-/* Grupos de categorías en el nav (si aplicas esta clase a un div que envuelve botones de categoría) */
 .category-group {
     display: flex;
-    gap: 8px; /* Espacio entre los botones de categoría dentro del grupo */
+    gap: 6px; /* Reducido */
     flex-wrap: wrap;
     justify-content: center;
 }
@@ -295,12 +280,12 @@ button:disabled {
     background-color: #d4edda;
     color: #155724;
     border: 1px solid #c3e6cb;
-    padding: 10px;
-    border-radius: 5px;
-    margin: 15px auto;
+    padding: 8px; /* Reducido */
+    border-radius: 4px; /* Reducido */
+    margin: 10px auto; /* Reducido */
     font-weight: bold;
-    font-size: 0.9em;
-    max-width: 80%;
+    font-size: 0.85em; /* Reducido */
+    max-width: 70%; /* Ligeramente más estrecho */
     text-align: center;
 }
 
@@ -308,12 +293,12 @@ button:disabled {
     background-color: #f8d7da;
     color: #721c24;
     border: 1px solid #f5c6cb;
-    padding: 10px;
-    border-radius: 5px;
-    margin: 15px auto;
+    padding: 8px; /* Reducido */
+    border-radius: 4px; /* Reducido */
+    margin: 10px auto; /* Reducido */
     font-weight: bold;
-    font-size: 0.9em;
-    max-width: 80%;
+    font-size: 0.85em; /* Reducido */
+    max-width: 70%; /* Ligeramente más estrecho */
     text-align: center;
 }
 
@@ -323,26 +308,26 @@ button:disabled {
 .button-group-top {
     display: flex;
     justify-content: center;
-    gap: 15px;
-    margin-bottom: 20px;
+    gap: 10px; /* Reducido */
+    margin-bottom: 15px; /* Reducido */
     flex-wrap: wrap;
 }
 
 .seasonal-button {
-    padding: 10px 20px;
+    padding: 8px 15px; /* Reducido */
     border: none;
-    border-radius: 5px;
+    border-radius: 4px; /* Reducido */
     cursor: pointer;
-    font-size: 0.9em;
+    font-size: 0.85em; /* Reducido */
     transition: background-color 0.3s ease, transform 0.2s ease;
     white-space: nowrap;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08); /* Sombra más sutil */
 }
 
-.seasonal-button.high-season-button { background-color: #ffc107; color: var(--text-color-dark); } /* Naranja/Amarillo */
+.seasonal-button.high-season-button { background-color: #ffc107; color: var(--text-color-dark); }
 .seasonal-button.high-season-button:hover { background-color: #e0a800; }
 
-.seasonal-button.low-season-button { background-color: #6c757d; color: white; } /* Gris */
+.seasonal-button.low-season-button { background-color: #6c757d; color: white; }
 .seasonal-button.low-season-button:hover { background-color: #5a6268; }
 
 .seasonal-button:disabled {
@@ -357,16 +342,16 @@ button:disabled {
 /* ------------------------------------- */
 .print-button-container {
     text-align: center;
-    margin: 15px 0 25px 0; /* Más espacio abajo */
+    margin: 10px 0 20px 0; /* Reducido */
 }
 
 .print-button {
-    background-color: #6f42c1; /* Morado */
+    background-color: #6f42c1;
     color: white;
-    padding: 10px 25px;
-    border-radius: 5px;
-    font-size: 0.95em;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    padding: 8px 20px; /* Reducido */
+    border-radius: 4px; /* Reducido */
+    font-size: 0.9em; /* Reducido */
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08); /* Sombra más sutil */
 }
 
 .print-button:hover {
@@ -377,55 +362,55 @@ button:disabled {
 /* --- SECCIÓN DE PEDIDOS PENDIENTES --- */
 /* ------------------------------------- */
 main h2 {
-    margin-top: 15px;
-    margin-bottom: 10px;
-    font-size: 1.8em; /* Un poco más grande para los títulos de sección */
+    margin-top: 10px; /* Reducido */
+    margin-bottom: 8px; /* Reducido */
+    font-size: 1.6em; /* Reducido */
     color: var(--primary-color);
 }
 
 .products-to-order-section {
-    margin-top: 25px;
-    margin-bottom: 25px;
-    padding: 20px; /* Más padding */
+    margin-top: 20px; /* Reducido */
+    margin-bottom: 20px; /* Reducido */
+    padding: 15px; /* Reducido */
     border: 1px solid #ffcc00;
-    border-radius: 8px;
+    border-radius: 6px; /* Reducido */
     background-color: #fffacd;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    box-shadow: 0 1px 6px rgba(0,0,0,0.08); /* Sombra más sutil */
 }
 
 .products-to-order-section h2 {
-    color: #cc0000; /* Rojo vibrante */
+    color: #cc0000;
     margin-top: 0;
-    margin-bottom: 15px;
+    margin-bottom: 12px; /* Reducido */
     text-align: center;
-    font-size: 1.6em; /* Más grande */
+    font-size: 1.4em; /* Reducido */
 }
 
 .products-to-order-section p {
     text-align: center;
-    margin-bottom: 20px; /* Más espacio */
-    font-size: 1em;
+    margin-bottom: 15px; /* Reducido */
+    font-size: 0.9em; /* Reducido */
     color: #555;
 }
 
 .order-table-container {
-    overflow-x: auto; /* Contenedor para scroll horizontal */
+    overflow-x: auto;
     border: 1px solid var(--border-color);
-    border-radius: 8px;
+    border-radius: 6px; /* Reducido */
 }
 
 .order-table {
     width: 100%;
     border-collapse: collapse;
-    min-width: 700px; /* Ancho mínimo para forzar scroll */
+    min-width: 600px; /* Ancho mínimo reducido */
     background-color: #fff;
 }
 
 .order-table th, .order-table td {
-    padding: 10px; /* Más padding */
+    padding: 8px; /* Reducido */
     border: 1px solid var(--border-color);
     text-align: left;
-    font-size: 0.9em;
+    font-size: 0.85em; /* Reducido */
 }
 
 .order-table th {
@@ -436,19 +421,15 @@ main h2 {
 }
 
 /* Ajustes de ancho para las columnas de la tabla de pedidos */
-.order-table th:nth-child(1), .order-table td:nth-child(1) { width: 15%; text-align: center; } /* Ref. Artículo */
-.order-table th:nth-child(2), .order-table td:nth-child(2) { width: 30%; } /* Descripción */
-.order-table th:nth-child(3), .order-table td:nth-child(3) { width: 15%; text-align: center; } /* Cantidad a Solicitar */
-.order-table th:nth-child(4), .order-table td:nth-child(4) { width: 10%; text-align: center; } /* Unidad */
-.order-table th:nth-child(5), .order-table td:nth-child(5) { width: 10%; } /* Presentación */
-.order-table th:nth-child(6), .order-table td:nth-child(6) { width: 10%; text-align: center; } /* Categoría */
-.order-table th:nth-child(7), .order-table td:nth-child(7) { width: 10%; } /* Proveedor */
+/* Mantenerlos si son necesarios para table-layout: fixed, pero considera ajustarlos si se ven mal */
+/* .order-table th:nth-child(1), .order-table td:nth-child(1) { width: 15%; text-align: center; }
+... */
 
 /* ------------------------------------- */
 /* --- SECCIÓN DE BÚSQUEDA --- */
 /* ------------------------------------- */
 .search-bar-container {
-    margin: 20px 0;
+    margin: 15px 0; /* Reducido */
     display: flex;
     justify-content: center;
     align-items: center;
@@ -457,15 +438,15 @@ main h2 {
 
 .search-input {
     width: 50%;
-    max-width: 400px;
-    padding: 12px 18px; /* Más padding */
+    max-width: 350px; /* Reducido */
+    padding: 10px 15px; /* Reducido */
     border: 1px solid var(--border-color);
-    border-radius: 25px; /* Más redondeado */
-    font-size: 1.0em; /* Más grande */
+    border-radius: 20px; /* Reducido */
+    font-size: 0.95em; /* Reducido */
     outline: none;
     transition: border-color 0.3s ease, box-shadow 0.3s ease;
     box-sizing: border-box;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08); /* Sutil sombra */
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06); /* Sombra más sutil */
 }
 
 .search-input::placeholder {
@@ -474,7 +455,7 @@ main h2 {
 
 .search-input:focus {
     border-color: var(--primary-color);
-    box-shadow: 0 0 8px rgba(0, 123, 255, 0.4);
+    box-shadow: 0 0 6px rgba(0, 123, 255, 0.3); /* Sombra más sutil */
 }
 
 /* ------------------------------------- */
@@ -486,7 +467,7 @@ main h2 {
     left: 0;
     right: 0;
     bottom: 0;
-    background-color: rgba(0,0,0,0.6); /* Un poco más oscuro */
+    background-color: rgba(0,0,0,0.5); /* Un poco más claro */
     display: flex;
     justify-content: center;
     align-items: center;
@@ -495,15 +476,15 @@ main h2 {
 
 .modal-content {
     background-color: white;
-    padding: 30px;
-    border-radius: 8px;
-    max-width: 500px;
+    padding: 20px; /* Reducido */
+    border-radius: 6px; /* Reducido */
+    max-width: 450px; /* Reducido */
     width: 90%;
-    box-shadow: 0 8px 25px rgba(0,0,0,0.3); /* Sombra más pronunciada */
+    box-shadow: 0 6px 20px rgba(0,0,0,0.25); /* Sombra más sutil */
     display: flex;
     flex-direction: column;
-    gap: 15px;
-    animation: fadeInScale 0.3s ease-out; /* Animación de entrada */
+    gap: 12px; /* Reducido */
+    animation: fadeInScale 0.3s ease-out;
 }
 
 @keyframes fadeInScale {
@@ -521,37 +502,37 @@ main h2 {
     margin-top: 0;
     color: var(--primary-color);
     text-align: center;
-    margin-bottom: 20px; /* Más espacio */
-    font-size: 1.6em;
+    margin-bottom: 15px; /* Reducido */
+    font-size: 1.4em; /* Reducido */
 }
 
 .modal-input, .modal-textarea {
     width: 100%;
-    padding: 10px; /* Más padding */
-    margin: 5px 0;
+    padding: 8px; /* Reducido */
+    margin: 4px 0; /* Reducido */
     border: 1px solid var(--border-color);
-    border-radius: 5px;
+    border-radius: 4px; /* Reducido */
     box-sizing: border-box;
-    font-size: 1em;
+    font-size: 0.95em; /* Reducido */
 }
 
 .modal-textarea {
-    min-height: 100px; /* Un poco más alto */
+    min-height: 80px; /* Reducido */
     resize: vertical;
 }
 
 .modal-actions {
     display: flex;
     justify-content: flex-end;
-    gap: 10px;
-    margin-top: 20px; /* Más espacio */
+    gap: 8px; /* Reducido */
+    margin-top: 15px; /* Reducido */
 }
 
 .modal-actions button {
-    padding: 10px 20px;
-    font-size: 0.95em;
-    border-radius: 5px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    padding: 8px 15px; /* Reducido */
+    font-size: 0.9em; /* Reducido */
+    border-radius: 4px; /* Reducido */
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08); /* Sombra más sutil */
 }
 
 .button-cancel { background-color: var(--secondary-color); color: white; }
@@ -565,25 +546,25 @@ main h2 {
 /* ------------------------------------- */
 .product-form-container {
     background-color: #fff;
-    padding: 30px;
-    border-radius: 8px;
-    box-shadow: 0 0 15px rgba(0,0,0,0.1);
-    margin: 20px auto;
-    max-width: 700px;
-    width: 95%; /* Responsive */
+    padding: 25px; /* Reducido */
+    border-radius: 6px; /* Reducido */
+    box-shadow: 0 0 10px rgba(0,0,0,0.08); /* Sombra más sutil */
+    margin: 15px auto; /* Reducido */
+    max-width: 600px; /* Reducido */
+    width: 95%;
 }
 
 .product-form-container h2 {
     text-align: center;
     color: var(--primary-color);
-    margin-bottom: 25px;
-    font-size: 2em;
+    margin-bottom: 20px; /* Reducido */
+    font-size: 1.8em; /* Reducido */
 }
 
 .product-form-container form {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 1.25rem; /* Espacio más generoso entre campos */
+    gap: 1rem; /* Reducido */
 }
 
 .product-form-container .form-group {
@@ -592,19 +573,20 @@ main h2 {
 }
 
 .product-form-container label {
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.4rem; /* Reducido */
     font-weight: bold;
     color: var(--text-color-dark);
+    font-size: 0.9em; /* Reducido */
 }
 
 .product-form-container input[type="text"],
 .product-form-container input[type="number"],
 .product-form-container select,
 .product-form-container textarea {
-    padding: 0.75rem;
+    padding: 0.6rem; /* Reducido */
     border: 1px solid var(--border-color);
-    border-radius: 0.25rem;
-    font-size: 1rem;
+    border-radius: 0.2rem; /* Reducido */
+    font-size: 0.95rem; /* Reducido */
     width: 100%;
     box-sizing: border-box;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -614,7 +596,7 @@ main h2 {
 .product-form-container select:focus,
 .product-form-container textarea:focus {
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+    box-shadow: 0 0 0 0.15rem rgba(0,123,255,.2); /* Sombra más sutil */
     outline: none;
 }
 
@@ -627,14 +609,14 @@ main h2 {
 .product-form-container .form-actions {
     display: flex;
     justify-content: flex-end;
-    gap: 1rem;
-    margin-top: 1.5rem;
+    gap: 0.8rem; /* Reducido */
+    margin-top: 1.2rem; /* Reducido */
 }
 
 .product-form-container .form-actions button {
-    padding: 0.8rem 1.6rem;
-    font-size: 1rem;
-    border-radius: 0.3rem;
+    padding: 0.7rem 1.4rem; /* Reducido */
+    font-size: 0.9rem; /* Reducido */
+    border-radius: 0.25rem; /* Reducido */
 }
 
 .product-form-container .form-actions .save-button { background-color: var(--accent-color); }
@@ -647,29 +629,29 @@ main h2 {
 /* --- ESTILOS PARA SUPPLIERLIST --- */
 /* ------------------------------------- */
 .supplier-management {
-    margin-top: 30px;
-    padding: 25px;
+    margin-top: 25px; /* Reducido */
+    padding: 20px; /* Reducido */
     background-color: #f9f9f9;
-    border-radius: 8px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    border-radius: 6px; /* Reducido */
+    box-shadow: 0 1px 8px rgba(0,0,0,0.08); /* Sombra más sutil */
 }
 
 .supplier-management h2 {
     color: var(--primary-color);
-    margin-bottom: 25px;
-    font-size: 2em;
+    margin-bottom: 20px; /* Reducido */
+    font-size: 1.8em; /* Reducido */
 }
 
 .supplier-form {
     display: flex;
     flex-direction: column;
-    gap: 18px; /* Más espacio */
-    margin-bottom: 30px; /* Más espacio */
-    padding: 25px;
+    gap: 15px; /* Reducido */
+    margin-bottom: 25px; /* Reducido */
+    padding: 20px; /* Reducido */
     border: 1px solid var(--border-color);
-    border-radius: 8px;
+    border-radius: 6px; /* Reducido */
     background-color: #fff;
-    box-shadow: 0 1px 5px rgba(0,0,0,0.05);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04); /* Sombra más sutil */
 }
 
 .supplier-form label {
@@ -678,30 +660,31 @@ main h2 {
     text-align: left;
     font-weight: bold;
     color: var(--text-color-dark);
+    font-size: 0.9em; /* Reducido */
 }
 
 .supplier-form input[type="text"],
 .supplier-form input[type="email"],
 .supplier-form input[type="tel"] {
-    padding: 10px;
+    padding: 8px; /* Reducido */
     border: 1px solid var(--border-color);
-    border-radius: 4px;
-    font-size: 1em;
-    margin-top: 5px;
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.075);
+    border-radius: 3px; /* Reducido */
+    font-size: 0.95em; /* Reducido */
+    margin-top: 4px; /* Reducido */
+    box-shadow: inset 0 1px 1px rgba(0,0,0,0.05); /* Sombra más sutil */
 }
 
 .supplier-form input:focus {
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+    box-shadow: 0 0 0 0.15rem rgba(0,123,255,.2); /* Sombra más sutil */
     outline: none;
 }
 
 .supplier-form .form-actions {
     display: flex;
     justify-content: flex-end;
-    gap: 10px;
-    margin-top: 20px;
+    gap: 8px; /* Reducido */
+    margin-top: 15px; /* Reducido */
 }
 
 .supplier-form .button-submit { background-color: var(--accent-color); }
@@ -713,19 +696,19 @@ main h2 {
 .supplier-table {
     width: 100%;
     border-collapse: collapse;
-    margin-top: 25px;
+    margin-top: 20px; /* Reducido */
     background-color: #fff;
-    border-radius: 8px;
-    overflow: hidden; /* Para que los bordes redondeados se apliquen a las celdas de la esquina */
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    border-radius: 6px; /* Reducido */
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.05); /* Sombra más sutil */
 }
 
 .supplier-table th,
 .supplier-table td {
     border: 1px solid var(--border-color);
-    padding: 12px; /* Más padding */
+    padding: 10px; /* Reducido */
     text-align: left;
-    font-size: 0.95em;
+    font-size: 0.9em; /* Reducido */
 }
 
 .supplier-table th {
@@ -740,107 +723,107 @@ main h2 {
 
 .supplier-table .action-buttons {
     display: flex;
-    gap: 8px; /* Más espacio */
+    gap: 6px; /* Reducido */
     justify-content: center;
 }
 
 .supplier-table .edit-button,
 .supplier-table .delete-button {
-    padding: 8px 15px; /* Más padding */
-    font-size: 0.85em;
+    padding: 6px 12px; /* Reducido */
+    font-size: 0.8em; /* Reducido */
 }
 
 /* ------------------------------------- */
 /* --- ESTILOS PARA INVENTORYHISTORY --- */
 /* ------------------------------------- */
 .history-section {
-    margin-top: 30px;
-    padding: 25px;
+    margin-top: 25px; /* Reducido */
+    padding: 20px; /* Reducido */
     background-color: #f9f9f9;
-    border-radius: 8px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    border-radius: 6px; /* Reducido */
+    box-shadow: 0 1px 8px rgba(0,0,0,0.08); /* Sombra más sutil */
 }
 
 .history-section h2 {
     color: var(--primary-color);
-    margin-bottom: 25px;
-    font-size: 2em;
+    margin-bottom: 20px; /* Reducido */
+    font-size: 1.8em; /* Reducido */
 }
 
 .history-filters {
     display: flex;
     flex-wrap: wrap;
-    gap: 15px;
-    margin-bottom: 25px; /* Más espacio */
+    gap: 10px; /* Reducido */
+    margin-bottom: 20px; /* Reducido */
     justify-content: center;
-    padding: 15px; /* Más padding */
+    padding: 12px; /* Reducido */
     background-color: var(--bg-medium);
-    border-radius: 8px;
-    box-shadow: 0 1px 5px rgba(0,0,0,0.05);
+    border-radius: 6px; /* Reducido */
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04); /* Sombra más sutil */
 }
 
 .history-filters label {
     display: flex;
     flex-direction: column;
-    font-size: 0.95em;
+    font-size: 0.9em; /* Reducido */
     color: var(--text-color-dark);
     text-align: left;
 }
 
 .history-filters input[type="date"],
 .history-filters select {
-    padding: 10px; /* Más padding */
+    padding: 8px; /* Reducido */
     border: 1px solid var(--border-color);
-    border-radius: 5px;
-    font-size: 0.95em;
-    margin-top: 5px;
+    border-radius: 4px; /* Reducido */
+    font-size: 0.9em; /* Reducido */
+    margin-top: 4px; /* Reducido */
     width: auto;
-    min-width: 130px; /* Ajuste mínimo */
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.075);
+    min-width: 120px; /* Reducido */
+    box-shadow: inset 0 1px 1px rgba(0,0,0,0.05); /* Sombra más sutil */
 }
 
 .history-filters input:focus,
 .history-filters select:focus {
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+    box-shadow: 0 0 0 0.15rem rgba(0,123,255,.2); /* Sombra más sutil */
     outline: none;
 }
 
 .history-filters button {
     background-color: var(--primary-color);
     color: white;
-    padding: 10px 20px;
+    padding: 8px 15px; /* Reducido */
     border: none;
-    border-radius: 5px;
+    border-radius: 4px; /* Reducido */
     cursor: pointer;
-    font-size: 0.95em;
+    font-size: 0.9em; /* Reducido */
     transition: background-color 0.3s ease;
     align-self: flex-end;
-    margin-bottom: 0; /* Asegurar que no haya margen extra */
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    margin-bottom: 0;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08); /* Sombra más sutil */
 }
 
 .history-filters button:hover { background-color: #0056b3; }
 
-.history-table-container { /* Contenedor para scroll horizontal del historial */
+.history-table-container {
     overflow-x: auto;
     border: 1px solid var(--border-color);
-    border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    border-radius: 6px; /* Reducido */
+    box-shadow: 0 1px 6px rgba(0,0,0,0.05); /* Sombra más sutil */
 }
 .history-table {
     width: 100%;
     border-collapse: collapse;
-    min-width: 700px; /* Ancho mínimo para el scroll */
+    min-width: 600px; /* Reducido */
     background-color: #fff;
 }
 
 .history-table th,
 .history-table td {
     border: 1px solid var(--border-color);
-    padding: 10px;
+    padding: 8px; /* Reducido */
     text-align: left;
-    font-size: 0.9em;
+    font-size: 0.85em; /* Reducido */
 }
 
 .history-table th {
@@ -853,24 +836,23 @@ main h2 {
 .history-table tbody tr:nth-child(even) { background-color: var(--bg-medium); }
 .history-table tbody tr:hover { background-color: #e2f0ff; }
 
-
 .history-pagination {
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 15px; /* Más espacio */
-    margin-top: 25px; /* Más espacio */
+    gap: 10px; /* Reducido */
+    margin-top: 20px; /* Reducido */
 }
 
 .history-pagination button {
     background-color: var(--primary-color);
     color: white;
-    padding: 8px 15px;
+    padding: 6px 12px; /* Reducido */
     border: none;
-    border-radius: 5px;
+    border-radius: 4px; /* Reducido */
     cursor: pointer;
-    font-size: 0.9em;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    font-size: 0.85em; /* Reducido */
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08); /* Sombra más sutil */
 }
 
 .history-pagination button:disabled {
@@ -880,7 +862,7 @@ main h2 {
 }
 
 .history-pagination span {
-    font-size: 0.95em;
+    font-size: 0.9em; /* Reducido */
     color: var(--text-color-dark);
     font-weight: bold;
 }
@@ -889,40 +871,40 @@ main h2 {
 /* --- ESTILOS PARA BARSECTION (NUEVO) --- */
 /* ------------------------------------- */
 .bar-section {
-    margin-top: 30px;
-    padding: 25px;
-    background-color: #f0f8ff; /* Un azul muy claro para diferenciar */
-    border-radius: 8px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    margin-top: 25px; /* Reducido */
+    padding: 20px; /* Reducido */
+    background-color: #f0f8ff;
+    border-radius: 6px; /* Reducido */
+    box-shadow: 0 1px 8px rgba(0,0,0,0.08); /* Sombra más sutil */
 }
 
 .bar-section h2 {
-    color: #0056b3; /* Un azul más oscuro */
-    margin-bottom: 25px;
-    font-size: 2.2em;
+    color: #0056b3;
+    margin-bottom: 20px; /* Reducido */
+    font-size: 2em; /* Reducido */
     text-align: center;
 }
 
 .bar-section p {
     text-align: center;
-    font-size: 1.1em;
+    font-size: 1em; /* Reducido */
     color: #555;
-    margin-bottom: 20px;
+    margin-bottom: 15px; /* Reducido */
 }
 
 .bar-product-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); /* Grid responsivo */
-    gap: 20px;
-    margin-top: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); /* Reducido el minmax */
+    gap: 15px; /* Reducido */
+    margin-top: 15px; /* Reducido */
 }
 
 .bar-product-card {
     background-color: #fff;
     border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 15px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    border-radius: 6px; /* Reducido */
+    padding: 12px; /* Reducido */
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08); /* Sombra más sutil */
     text-align: left;
     display: flex;
     flex-direction: column;
@@ -931,135 +913,115 @@ main h2 {
 }
 
 .bar-product-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    transform: translateY(-2px); /* Menos movimiento */
+    box-shadow: 0 3px 8px rgba(0,0,0,0.12); /* Sombra más sutil */
 }
 
 .bar-product-card h3 {
     margin-top: 0;
-    margin-bottom: 10px;
+    margin-bottom: 8px; /* Reducido */
     color: var(--primary-color);
-    font-size: 1.3em;
+    font-size: 1.2em; /* Reducido */
 }
 
 .bar-product-card p {
-    margin: 5px 0;
-    font-size: 0.95em;
+    margin: 4px 0; /* Reducido */
+    font-size: 0.9em; /* Reducido */
     color: #444;
-    text-align: left; /* Alineado a la izquierda dentro de la tarjeta */
+    text-align: left;
 }
 
 .bar-product-card .quantity-display {
     font-weight: bold;
-    font-size: 1.1em;
+    font-size: 1em; /* Reducido */
     color: var(--accent-color);
 }
 
 .bar-product-card .quantity-display.low-stock {
-    color: var(--danger-color); /* Rojo si el stock es bajo */
+    color: var(--danger-color);
 }
 
-/* Estilos específicos para la tabla dentro de BarSection si la usara */
 .bar-section .inventory-table {
-    margin-top: 20px;
-    background-color: #fff; /* Asegura que la tabla dentro de BarSection tenga fondo blanco */
+    margin-top: 15px; /* Reducido */
+    background-color: #fff;
 }
 
 /* ------------------------------------- */
 /* --- MEDIA QUERIES --- */
 /* ------------------------------------- */
 @media (max-width: 992px) {
-    /* Ajustes para tabletas y pantallas medianas */
     .inventory-table th,
     .inventory-table td {
-        font-size: 0.9em;
-        padding: 6px;
+        font-size: 0.85em; /* Reducido */
+        padding: 5px; /* Reducido */
     }
-
-    /* Reducir aún más los anchos si es necesario para 'table-layout: fixed' */
-    .inventory-table th:nth-child(1), .inventory-table td:nth-child(1) { width: 7%; }
-    .inventory-table th:nth-child(2), .inventory-table td:nth-child(2) { width: 17%; }
-    /* ... el resto de las columnas si las necesitas ajustar específicamente ... */
 
     .search-input {
         width: 70%;
-        max-width: 350px;
+        max-width: 300px; /* Reducido */
     }
 }
 
 @media (max-width: 768px) {
     .App {
-        padding: 10px;
+        padding: 8px; /* Reducido */
     }
 
     .App-header h1 {
-        font-size: 2em;
+        font-size: 1.8em; /* Reducido */
     }
 
     .main-nav, .button-group-top, .search-bar-container {
         flex-direction: column;
         align-items: stretch;
-        gap: 8px; /* Reducir gap */
+        gap: 6px; /* Reducido */
     }
 
     .nav-button, button, .search-input {
         width: 100%;
-        margin-bottom: 0; /* Limpiar margen si se usa gap */
+        margin-bottom: 0;
     }
 
-    /* La tabla ya usa overflow-x: auto en el contenedor, esto es más para la presentación interna */
     .inventory-table th,
     .inventory-table td {
-        font-size: 0.8em;
-        padding: 5px;
+        font-size: 0.75em; /* Reducido */
+        padding: 4px; /* Reducido */
     }
-    /* Eliminar o reducir anchos fijos de columnas para que el 'auto' o 'min-width' del table-container funcionen */
     .inventory-table th, .inventory-table td {
-        width: auto !important; /* Anula los anchos específicos */
-        min-width: 60px; /* Un mínimo para que no se colapsen demasiado */
+        width: auto !important;
+        min-width: 50px; /* Reducido */
     }
 
     .action-button {
-    padding: 3px 6px; /* Reducido para hacer los botones más pequeños */
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 0.7em; /* Reducido para que el texto quepa mejor */
-    margin: 0; /* Aseguramos que el margen lo maneje el flexbox del contenedor */
-    transition: background-color 0.3s ease;
-    white-space: nowrap;
-}
-
-    .action-button {
-        font-size: 0.7em;
-        padding: 4px 6px;
+        padding: 2px 4px; /* Aún más reducido */
+        font-size: 0.6em; /* Aún más pequeño */
     }
 
     .modal-content {
-        padding: 20px;
-        gap: 10px;
+        padding: 15px; /* Reducido */
+        gap: 8px; /* Reducido */
     }
 
     .modal-actions {
         flex-direction: column;
-        gap: 8px;
+        gap: 6px; /* Reducido */
     }
 
     .modal-actions button {
         width: 100%;
-        padding: 10px;
+        padding: 8px; /* Reducido */
     }
 
     .product-form-container, .supplier-management, .history-section, .bar-section {
-        padding: 20px;
+        padding: 15px; /* Reducido */
     }
 
     .product-form-container form {
-        gap: 1rem;
+        gap: 0.8rem; /* Reducido */
     }
     .product-form-container .form-actions {
         flex-direction: column;
-        gap: 10px;
+        gap: 8px; /* Reducido */
     }
     .product-form-container .form-actions button {
         width: 100%;
@@ -1067,40 +1029,39 @@ main h2 {
 
     .history-filters {
         flex-direction: column;
-        gap: 10px;
+        gap: 8px; /* Reducido */
     }
     .history-filters label, .history-filters input, .history-filters select, .history-filters button {
         width: 100%;
-        margin-top: 0; /* Limpiar márgenes */
+        margin-top: 0;
         align-self: auto;
     }
 }
 
 @media (max-width: 480px) {
     .App-header h1 {
-        font-size: 1.6em;
+        font-size: 1.4em; /* Reducido */
     }
     .nav-button, button {
-        font-size: 0.8em;
-        padding: 6px 10px;
+        font-size: 0.75em; /* Reducido */
+        padding: 5px 8px; /* Reducido */
     }
     .modal-content {
-        padding: 15px;
+        padding: 10px; /* Reducido */
     }
     .bar-product-card {
-        padding: 10px;
+        padding: 8px; /* Reducido */
     }
     .bar-product-card h3 {
-        font-size: 1.1em;
+        font-size: 1em; /* Reducido */
     }
     .bar-product-card p {
-        font-size: 0.85em;
+        font-size: 0.8em; /* Reducido */
     }
     .bar-product-grid {
-        grid-template-columns: 1fr; /* Una columna en pantallas muy pequeñas */
+        grid-template-columns: 1fr;
     }
 }
-
 
 /* ------------------------------------- */
 /* --- ESTILOS PARA IMPRESIÓN --- */
@@ -1142,54 +1103,22 @@ main h2 {
 
     /* Estilos para las tablas en la impresión */
     .inventory-table-container, .order-table-container, .history-table-container {
-        overflow-x: visible !important; /* No scroll en impresión */
-        border: none !important; /* Eliminar bordes del contenedor */
+        overflow-x: visible !important;
+        border: none !important;
         box-shadow: none !important;
         margin-top: 0 !important;
         padding: 0 !important;
     }
     .inventory-table, .order-table, .history-table {
-        font-size: 9pt !important;
+        font-size: 8pt !important; /* Aún más pequeño para impresión */
         width: 100% !important;
         border-collapse: collapse !important;
-        table-layout: auto !important; /* Auto para que el contenido fluya */
-        min-width: auto !important; /* Desactivar min-width para impresión */
-        background-color: #fff !important;
-        box-shadow: none !important;
+        table-layout: auto !important;
+        min-width: auto !important;
     }
     .inventory-table th, .inventory-table td,
     .order-table th, .order-table td,
     .history-table th, .history-table td {
-        border: 1px solid #ccc !important;
-        padding: 4px 6px !important;
-        text-align: left !important;
-        white-space: normal !important; /* Asegura el salto de línea */
-        color: #000 !important;
-        background-color: #fff !important; /* Fondo blanco para todas las celdas */
-    }
-
-    .inventory-table th, .order-table th, .history-table th {
-        background-color: #e0e0e0 !important;
-        font-weight: bold !important;
-    }
-
-    .inventory-table tbody tr:nth-child(even),
-    .order-table tbody tr:nth-child(even),
-    .history-table tbody tr:nth-child(even) {
-        background-color: #f2f2f2 !important; /* Sutil raya para tablas impresas */
-    }
-
-    .highlight-requested-quantity {
-        background-color: #ffffe0 !important; /* Amarillo muy claro para impresión */
-        color: #000 !important;
-    }
-
-    /* Eliminar bordes para tablas dentro de otras secciones */
-    .supplier-table {
-        border: 1px solid #ccc !important;
-        box-shadow: none !important;
-    }
-    .supplier-table th, .supplier-table td {
-        border: 1px solid #ccc !important;
+        padding: 3px 5px !important; /* Muy compacto para impresión */
     }
 }
