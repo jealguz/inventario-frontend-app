@@ -1,108 +1,55 @@
 // src/SupplierList.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react'; // Añadir useCallback
 import axios from 'axios';
+import SupplierForm from './SupplierForm'; // <-- IMPORTA EL COMPONENTE SupplierForm
 import './SupplierList.css';
 
-// ¡LÍNEA CLAVE AJUSTADA! Define la URL base de tu API aquí.
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-// Acepta la nueva prop onSupplierChange
 function SupplierList({ onSupplierChange }) {
   const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [newSupplierName, setNewSupplierName] = useState('');
-  const [newSupplierContact, setNewSupplierContact] = useState('');
-  const [editingSupplier, setEditingSupplier] = useState(null); // supplier object being edited
-  const [editedSupplierName, setEditedSupplierName] = useState('');
-  const [editedSupplierContact, setEditedSupplierContact] = useState('');
   const [message, setMessage] = useState('');
+  
+  // Estados para controlar el SupplierForm
+  const [showSupplierForm, setShowSupplierForm] = useState(false);
+  const [supplierToEdit, setSupplierToEdit] = useState(null); // Almacena el objeto del proveedor a editar
 
-  const fetchSuppliers = async () => {
+  const fetchSuppliers = useCallback(async () => { // Usar useCallback para estabilidad
     try {
       setLoading(true);
-      // AJUSTE AQUÍ
       const response = await axios.get(`${API_BASE_URL}/api/suppliers`);
       setSuppliers(response.data);
       setError(null);
+      // Notifica a App.js o al componente padre que la lista de proveedores ha cambiado
+      if (onSupplierChange) {
+        onSupplierChange();
+      }
     } catch (err) {
       console.error("Error al obtener los proveedores:", err);
       setError("No se pudieron cargar los proveedores. Asegúrate de que el backend esté corriendo.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [onSupplierChange, API_BASE_URL]); // Dependencias para useCallback
 
   useEffect(() => {
     fetchSuppliers();
-  }, []);
+  }, [fetchSuppliers]); // Dependencia del useEffect
 
-  const handleAddSupplier = async (e) => {
-    e.preventDefault();
+  const handleAddClick = () => {
+    setSupplierToEdit(null); // Para añadir un nuevo proveedor, no hay objeto a editar
+    setShowSupplierForm(true);
     setMessage('');
     setError('');
-    if (!newSupplierName.trim()) {
-      setError('El nombre del proveedor no puede estar vacío.');
-      return;
-    }
-    try {
-      // AJUSTE AQUÍ
-      const response = await axios.post(`${API_BASE_URL}/api/suppliers`, {
-        name: newSupplierName,
-        contact: newSupplierContact,
-      });
-      if (response.status === 201) {
-        setMessage('Proveedor añadido con éxito!');
-        setNewSupplierName('');
-        setNewSupplierContact('');
-        fetchSuppliers(); // Recarga la lista local
-        if (onSupplierChange) { // Llama a la función de callback
-          onSupplierChange();
-        }
-      }
-    } catch (err) {
-      console.error("Error al añadir el proveedor:", err.response ? err.response.data : err.message);
-      setError(err.response && err.response.data && err.response.data.error
-                  ? err.response.data.error
-                  : 'Error al añadir el proveedor.');
-    }
   };
 
   const handleEditClick = (supplier) => {
-    setEditingSupplier(supplier);
-    setEditedSupplierName(supplier.name);
-    setEditedSupplierContact(supplier.contact || '');
+    setSupplierToEdit(supplier); // Pasa el proveedor completo para editar
+    setShowSupplierForm(true);
     setMessage('');
     setError('');
-  };
-
-  const handleUpdateSupplier = async (supplierId) => {
-    setMessage('');
-    setError('');
-    if (!editedSupplierName.trim()) {
-      setError('El nombre del proveedor no puede estar vacío.');
-      return;
-    }
-    try {
-      // AJUSTE AQUÍ
-      const response = await axios.put(`${API_BASE_URL}/api/suppliers/${supplierId}`, {
-        name: editedSupplierName,
-        contact: editedSupplierContact,
-      });
-      if (response.status === 200) {
-        setMessage('Proveedor actualizado con éxito!');
-        setEditingSupplier(null);
-        fetchSuppliers(); // Recarga la lista local
-        if (onSupplierChange) { // Llama a la función de callback
-          onSupplierChange();
-        }
-      }
-    } catch (err) {
-      console.error("Error al actualizar el proveedor:", err.response ? err.response.data : err.message);
-      setError(err.response && err.response.data && err.response.data.error
-                  ? err.response.data.error
-                  : 'Error al actualizar el proveedor.');
-    }
   };
 
   const handleDeleteSupplier = async (supplierId) => {
@@ -110,109 +57,100 @@ function SupplierList({ onSupplierChange }) {
       setMessage('');
       setError('');
       try {
-        // AJUSTE AQUÍ
         await axios.delete(`${API_BASE_URL}/api/suppliers/${supplierId}`);
         setMessage('Proveedor eliminado con éxito!');
-        fetchSuppliers(); // Recarga la lista local
-        if (onSupplierChange) { // Llama a la función de callback
-          onSupplierChange();
-        }
+        fetchSuppliers(); // Recarga la lista
       } catch (err) {
         console.error("Error al eliminar el proveedor:", err.response ? err.response.data : err.message);
         setError(err.response && err.response.data && err.response.data.error
-                    ? err.response.data.error
-                    : 'Error al eliminar el proveedor.');
+                      ? err.response.data.error
+                      : 'Error al eliminar el proveedor.');
+      } finally {
+        setTimeout(() => {
+          setMessage('');
+          setError('');
+        }, 3000);
       }
     }
+  };
+
+  const handleSupplierFormSuccess = () => {
+    // Se llama cuando un proveedor es añadido o actualizado en SupplierForm
+    setShowSupplierForm(false); // Cierra el formulario
+    setSupplierToEdit(null); // Limpia el proveedor a editar
+    fetchSuppliers(); // Recarga la lista para ver los cambios
+    setMessage('Operación de proveedor completada con éxito!'); // Mensaje general
+    setTimeout(() => setMessage(''), 3000); // Limpia el mensaje
+  };
+
+  const handleCancelForm = () => {
+    setShowSupplierForm(false);
+    setSupplierToEdit(null);
+    setMessage('');
+    setError('');
   };
 
   return (
     <div className="supplier-list-container">
       <h3>Gestión de Proveedores</h3>
-      <form onSubmit={handleAddSupplier} className="add-supplier-form">
-        <h4>Añadir Nuevo Proveedor</h4>
-        <div className="form-group">
-          <label htmlFor="new-supplier-name">Nombre:</label>
-          <input
-            type="text"
-            id="new-supplier-name"
-            value={newSupplierName}
-            onChange={(e) => setNewSupplierName(e.target.value)}
-            placeholder="Nombre del proveedor"
-            required
-          />
-        </div>
-        <div className="form-group">
-          <label htmlFor="new-supplier-contact">Contacto:</label>
-          <input
-            type="text"
-            id="new-supplier-contact"
-            value={newSupplierContact}
-            onChange={(e) => setNewSupplierContact(e.target.value)}
-            placeholder="Email o teléfono"
-          />
-        </div>
-        <button type="submit" className="add-supplier-button">Añadir Proveedor</button>
-      </form>
 
+      {/* Botón para añadir nuevo proveedor */}
+      {!showSupplierForm && (
+        <button onClick={handleAddClick} className="add-new-supplier-button">Añadir Nuevo Proveedor</button>
+      )}
+
+      {/* Renderiza SupplierForm si showSupplierForm es true */}
+      {showSupplierForm && (
+        <SupplierForm
+          API_BASE_URL={API_BASE_URL} // Si SupplierForm lo necesita como prop
+          onSupplierAdded={handleSupplierFormSuccess}
+          onSupplierUpdated={handleSupplierFormSuccess}
+          supplierToEdit={supplierToEdit}
+          onCancelEdit={handleCancelForm}
+        />
+      )}
+
+      {/* Muestra mensajes de éxito/error */}
       {message && <p className="success-message">{message}</p>}
       {error && <p className="error-message">{error}</p>}
 
-      {loading ? (
-        <p>Cargando proveedores...</p>
-      ) : error ? (
-        <p style={{ color: 'red' }}>{error}</p>
-      ) : suppliers.length === 0 ? (
-        <p>No hay proveedores registrados. ¡Añade uno!</p>
-      ) : (
-        <table className="supplier-table">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Nombre</th>
-              <th>Contacto</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {suppliers.map((supplier) => (
-              <tr key={supplier.id}>
-                <td>{supplier.id}</td>
-                {editingSupplier && editingSupplier.id === supplier.id ? (
-                  <>
-                    <td>
-                      <input
-                        type="text"
-                        value={editedSupplierName}
-                        onChange={(e) => setEditedSupplierName(e.target.value)}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="text"
-                        value={editedSupplierContact}
-                        onChange={(e) => setEditedSupplierContact(e.target.value)}
-                      />
-                    </td>
-                    <td>
-                      <button className="action-button save-button" onClick={() => handleUpdateSupplier(supplier.id)}>Guardar</button>
-                      <button className="action-button cancel-button" onClick={() => setEditingSupplier(null)}>Cancelar</button>
-                    </td>
-                  </>
-                ) : (
-                  <>
+      {/* Lista de Proveedores (se oculta si el formulario está visible) */}
+      {!showSupplierForm && (
+        <>
+          {loading ? (
+            <p>Cargando proveedores...</p>
+          ) : error ? (
+            <p style={{ color: 'red' }}>{error}</p>
+          ) : suppliers.length === 0 ? (
+            <p>No hay proveedores registrados. ¡Añade uno!</p>
+          ) : (
+            <table className="supplier-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nombre</th>
+                  <th>Contacto</th>
+                  <th>Es Bar</th> {/* <-- AÑADIDO: Columna para isBarSupplier */}
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {suppliers.map((supplier) => (
+                  <tr key={supplier.id}>
+                    <td>{supplier.id}</td>
                     <td>{supplier.name}</td>
-                    <td>{supplier.contact}</td>
+                    <td>{supplier.contact_info}</td> {/* Asegúrate que sea contact_info */}
+                    <td>{supplier.isBarSupplier ? 'Sí' : 'No'}</td> {/* <-- AÑADIDO: Muestra el valor */}
                     <td>
                       <button className="action-button edit-button" onClick={() => handleEditClick(supplier)}>Editar</button>
                       <button className="action-button delete-button" onClick={() => handleDeleteSupplier(supplier.id)}>Eliminar</button>
                     </td>
-                  </>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
       )}
     </div>
   );
