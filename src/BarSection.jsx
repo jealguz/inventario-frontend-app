@@ -8,14 +8,12 @@ function BarSection({ API_BASE_URL, fetchProductsApp }) {
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [suppliersForBarNav, setSuppliersForBarNav] = useState([]);
-  const [selectedBarSupplierId, setSelectedBarSupplierId] = useState(null);
-  const [message, setMessage] = useState(''); // Para mensajes de éxito/error específicos de BarSection
+  const [selectedBarSupplierId, setSelectedBarSupplierId] = useState(''); // Cambiado a string vacío para el valor inicial del select
+  const [message, setMessage] = useState('');
 
-  // Estados para la edición en línea dentro de BarSection
   const [editingCell, setEditingCell] = useState(null);
   const [tempCellValue, setTempCellValue] = useState('');
 
-  // ESTADOS PARA LOS NUEVOS MODALES (copiados de App.js)
   const [showBajaModal, setShowBajaModal] = useState(false);
   const [showDanadoModal, setShowDanadoModal] = useState(false);
   const [selectedProductForAction, setSelectedProductForAction] = useState(null);
@@ -25,8 +23,8 @@ function BarSection({ API_BASE_URL, fetchProductsApp }) {
   const fetchBarProducts = useCallback(async (currentSearchTerm = '', supplierFilter = null) => {
     try {
       setLoading(true);
-      const params = { category: 'Bar', search: currentSearchTerm }; // Siempre filtra por categoría 'Bar'
-      if (supplierFilter) {
+      const params = { category: 'Bar', search: currentSearchTerm };
+      if (supplierFilter && supplierFilter !== '') { // Asegúrate de no enviar el filtro si es '' (Todos)
         params.supplierId = supplierFilter;
       }
       const response = await axios.get(`${API_BASE_URL}/api/products`, {
@@ -54,11 +52,14 @@ function BarSection({ API_BASE_URL, fetchProductsApp }) {
   }, [API_BASE_URL]);
 
   useEffect(() => {
-    fetchBarSuppliers(); // Carga proveedores para el nav de bar
+    fetchBarSuppliers();
   }, [fetchBarSuppliers]);
 
   useEffect(() => {
+    // Cuando selectedBarSupplierId cambia, reinicia la búsqueda y el estado de edición
     fetchBarProducts(searchTerm, selectedBarSupplierId);
+    setEditingCell(null);
+    setTempCellValue('');
   }, [searchTerm, selectedBarSupplierId, fetchBarProducts]);
 
   // Lógica de edición en línea
@@ -96,17 +97,17 @@ function BarSection({ API_BASE_URL, fetchProductsApp }) {
       } else if (fieldName === 'inventario_actual') {
         updateData.cantidad_solicitada = Math.max(0, updateData.stock_maximo - parsedValue);
       }
-      delete updateData.Supplier; // Eliminar la relación de proveedor para evitar errores en el PUT
+      delete updateData.Supplier;
 
       await axios.put(`${API_BASE_URL}/api/products/${productId}`, updateData);
 
-      await fetchBarProducts(searchTerm, selectedBarSupplierId); // Recarga para reflejar el cambio y el filtro
+      await fetchBarProducts(searchTerm, selectedBarSupplierId);
       setEditingCell(null);
       setMessage('¡Producto del Bar actualizado exitosamente!');
     } catch (err) {
       console.error("Error al actualizar el producto del bar en línea:", err.response ? err.response.data : err.message);
       setError('Error al guardar el cambio. Verifica que el valor sea válido y el backend esté funcionando.');
-      await fetchBarProducts(searchTerm, selectedBarSupplierId); // Recarga para restaurar el valor original en caso de error
+      await fetchBarProducts(searchTerm, selectedBarSupplierId);
       setEditingCell(null);
     } finally {
       setTimeout(() => { setMessage(''); setError(''); }, 5000);
@@ -126,7 +127,7 @@ function BarSection({ API_BASE_URL, fetchProductsApp }) {
     }
   };
 
-  // Funciones de acciones (Editar, Eliminar, Baja, Dañado) - copiadas de App.js
+  // Funciones de acciones (Eliminar, Baja, Dañado)
   const handleDeleteProduct = async (productId) => {
     if (window.confirm('¿Estás seguro de que quieres eliminar este producto?')) {
       try {
@@ -176,7 +177,7 @@ function BarSection({ API_BASE_URL, fetchProductsApp }) {
         description: actionDescription,
       });
       setMessage(`¡${quantity} unidades de "${selectedProductForAction.descripcion}" dadas de baja en el Bar!`);
-      await fetchBarProducts(searchTerm, selectedBarSupplierId); // Recarga los productos del bar
+      await fetchBarProducts(searchTerm, selectedBarSupplierId);
       closeBajaModal();
     } catch (err) {
       console.error("Error al dar de baja el producto del bar:", err.response ? err.response.data : err.message);
@@ -221,7 +222,7 @@ function BarSection({ API_BASE_URL, fetchProductsApp }) {
         description: actionDescription,
       });
       setMessage(`¡${quantity} unidades de "${selectedProductForAction.descripcion}" marcadas como dañadas y dadas de baja en el Bar!`);
-      await fetchBarProducts(searchTerm, selectedBarSupplierId); // Recarga los productos del bar
+      await fetchBarProducts(searchTerm, selectedBarSupplierId);
       closeDanadoModal();
     } catch (err) {
       console.error("Error al marcar producto como dañado en el bar:", err.response ? err.response.data : err.message);
@@ -240,7 +241,7 @@ function BarSection({ API_BASE_URL, fetchProductsApp }) {
   });
 
   const selectedSupplierName = selectedBarSupplierId
-    ? suppliersForBarNav.find(s => s.id === selectedBarSupplierId)?.name || 'Desconocido'
+    ? suppliersForBarNav.find(s => s.id === parseInt(selectedBarSupplierId))?.name || 'Desconocido'
     : 'Todos los Proveedores del Bar';
 
   return (
@@ -250,32 +251,24 @@ function BarSection({ API_BASE_URL, fetchProductsApp }) {
       {error && <p className="error-message">{error}</p>}
       {message && <p className="success-message">{message}</p>}
 
-      <div className="bar-nav">
-         <button
-            className={!selectedBarSupplierId ? 'nav-button active' : 'nav-button'}
-            onClick={() => {
-                setSelectedBarSupplierId(null);
-                setSearchTerm('');
-                setEditingCell(null); // Limpiar edición en línea
-                setTempCellValue(''); // Limpiar valor temporal
-            }}
-         >
-            Todos los Proveedores del Bar
-         </button>
-         {suppliersForBarNav.map(supplier => (
-             <button
-                key={supplier.id}
-                className={selectedBarSupplierId === supplier.id ? 'nav-button active' : 'nav-button'}
-                onClick={() => {
-                    setSelectedBarSupplierId(supplier.id);
-                    setSearchTerm('');
-                    setEditingCell(null); // Limpiar edición en línea
-                    setTempCellValue(''); // Limpiar valor temporal
-                }}
-             >
-                {supplier.name}
-             </button>
-         ))}
+      <div className="filter-bar">
+        <label htmlFor="bar-supplier-select">Filtrar por Proveedor del Bar:</label>
+        <select
+          id="bar-supplier-select"
+          value={selectedBarSupplierId}
+          onChange={(e) => {
+            setSelectedBarSupplierId(e.target.value);
+            setSearchTerm(''); // Limpiar búsqueda al cambiar de proveedor
+          }}
+          className="supplier-select"
+        >
+          <option value="">Todos los Proveedores del Bar</option>
+          {suppliersForBarNav.map(supplier => (
+            <option key={supplier.id} value={supplier.id}>
+              {supplier.name}
+            </option>
+          ))}
+        </select>
       </div>
 
       <h3>Lista de Productos del Bar - {selectedSupplierName}</h3>
@@ -295,17 +288,17 @@ function BarSection({ API_BASE_URL, fetchProductsApp }) {
       ) : productsToDisplay.length === 0 ? (
         <p>No se encontraron productos de la categoría 'Bar' {searchTerm ? `con el término "${searchTerm}"` : ''}{selectedBarSupplierId ? ` para ${selectedSupplierName}` : ''}.</p>
       ) : (
-        <table className="inventory-table"> {/* Usa la misma clase CSS para el estilo */}
+        <table className="inventory-table">
           <thead>
             <tr>
               <th>Ref. Artículo</th>
               <th>Descripción</th>
               <th>Unidad</th>
               <th>Presentación</th>
-              <th>Categoría</th> {/* Añadido: Categoría */}
-              <th>Stock Mínimo Base</th> {/* Añadido: Stock Mínimo Base */}
+              <th>Categoría</th>
+              <th>Stock Mínimo Base</th>
               <th>Stock Mínimo</th>
-              <th>Stock Máximo</th> {/* Añadido: Stock Máximo */}
+              <th>Stock Máximo</th>
               <th>Inventario Actual</th>
               <th>Cantidad Solicitada</th>
               <th>Proveedor</th>
@@ -319,8 +312,8 @@ function BarSection({ API_BASE_URL, fetchProductsApp }) {
                 <td>{product.descripcion}</td>
                 <td>{product.unidad}</td>
                 <td>{product.presentacion}</td>
-                <td>{product.category}</td> {/* Mostrar Categoría */}
-                <td>{product.stock_minimo_base}</td> {/* Mostrar Stock Mínimo Base */}
+                <td>{product.category}</td>
+                <td>{product.stock_minimo_base}</td>
                 <td
                   onDoubleClick={() => handleDoubleClick(product.id, 'stock_minimo', product.stock_minimo)}
                   className="editable-cell"
@@ -338,7 +331,7 @@ function BarSection({ API_BASE_URL, fetchProductsApp }) {
                     product.stock_minimo
                   )}
                 </td>
-                <td>{product.stock_maximo}</td> {/* Mostrar Stock Máximo */}
+                <td>{product.stock_maximo}</td>
                 <td
                   onDoubleClick={() => handleDoubleClick(product.id, 'inventario_actual', product.inventario_actual)}
                   className="editable-cell"
@@ -362,7 +355,7 @@ function BarSection({ API_BASE_URL, fetchProductsApp }) {
                 <td>{product.Supplier ? product.Supplier.name : 'N/A'}</td>
                 <td className="actions-cell">
                   {/* Botones de acción con funcionalidad */}
-                  <button className="action-button edit-button" /* onClick={() => handleEditProduct(product)} */>Editar</button> {/* Nota: 'Editar' abre un formulario, no se implementó aquí para simplificar, si lo necesitas completo, se pasa la función desde App.js o se crea localmente. */}
+                  <button className="action-button edit-button" /* onClick={() => handleEditProduct(product)} */>Editar</button>
                   <button className="action-button delete-button" onClick={() => handleDeleteProduct(product.id)}>Eliminar</button>
                   <button className="action-button baja-button" onClick={() => openBajaModal(product)}>Baja</button>
                   <button className="action-button danado-button" onClick={() => openDanadoModal(product)}>Dañado</button>
@@ -373,7 +366,7 @@ function BarSection({ API_BASE_URL, fetchProductsApp }) {
         </table>
       )}
 
-      {/* MODAL PARA DAR DE BAJA (copiado de App.js) */}
+      {/* MODAL PARA DAR DE BAJA */}
       {showBajaModal && selectedProductForAction && (
         <div className="modal-overlay">
           <div className="modal-content">
@@ -407,7 +400,7 @@ function BarSection({ API_BASE_URL, fetchProductsApp }) {
         </div>
       )}
 
-      {/* MODAL PARA PRODUCTO DAÑADO (copiado de App.js) */}
+      {/* MODAL PARA PRODUCTO DAÑADO */}
       {showDanadoModal && selectedProductForAction && (
         <div className="modal-overlay">
           <div className="modal-content">
