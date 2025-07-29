@@ -8,25 +8,22 @@ function BarSection({ API_BASE_URL }) {
     const [barProducts, setBarProducts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [selectedBarSupplier, setSelectedBarSupplier] = useState(null);
+    const [selectedBarSupplier, setSelectedBarSupplier] = useState(''); // Cambiado a string vacío para el valor inicial del select
 
-    // Función para obtener proveedores de la categoría 'Bar'
+    // Función para obtener proveedores marcados como 'isBarSupplier: true'
     const fetchBarSuppliers = useCallback(async () => {
         try {
             setLoading(true);
             setError(null);
-            // Llama al backend con el filtro de categoría 'Bar'
+            // ###############################################################
+            // # CAMBIO CRÍTICO: Llamar al backend con el filtro isBarSupplier=true
+            // ###############################################################
             const response = await axios.get(`${API_BASE_URL}/api/suppliers`, {
-                params: { category: 'Bar' }
+                params: { isBarSupplier: true } // Esto le dice al backend que queremos solo proveedores del bar
             });
             setBarSuppliers(response.data);
-            if (response.data.length > 0) {
-                // Si hay proveedores, puedes seleccionar el primero por defecto o dejarlo en null
-                // setSelectedBarSupplier(response.data[0].id); // Opcional: selecciona el primer proveedor
-                setSelectedBarSupplier(null); // Empezar sin un proveedor seleccionado para ver todos los productos del bar
-            } else {
-                setSelectedBarSupplier(null);
-            }
+            // No seleccionar automáticamente el primero; el usuario elegirá o verá "Todos"
+            // setSelectedBarSupplier(''); // Asegurarse de que no hay ninguno seleccionado por defecto
         } catch (err) {
             console.error("Error al obtener proveedores del Bar:", err);
             setError("No se pudieron cargar los proveedores del Bar. Asegúrate de que el backend esté funcionando y la lógica de filtrado sea correcta.");
@@ -44,6 +41,12 @@ function BarSection({ API_BASE_URL }) {
             if (supplierId) {
                 params.supplierId = supplierId; // Añade filtro por proveedor si se seleccionó
             }
+            // ###############################################################
+            // # CAMBIO: También se puede añadir el filtro de cantidad_solicitada > 0
+            // # para la vista de "Productos Pendientes del Bar" si fuera necesario
+            // # (no solicitado explícitamente ahora, pero lo dejo como nota)
+            // # Por ahora, trae todos los productos del bar que cumplan el filtro de proveedor.
+            // ###############################################################
             const response = await axios.get(`${API_BASE_URL}/api/products`, {
                 params: params
             });
@@ -59,11 +62,14 @@ function BarSection({ API_BASE_URL }) {
 
     // Efecto para cargar proveedores y productos del bar al inicio y cuando cambia el proveedor seleccionado
     useEffect(() => {
-        fetchBarSuppliers(); // Carga los proveedores la primera vez
+        fetchBarSuppliers(); // Carga los proveedores del bar al montar el componente
     }, [fetchBarSuppliers]);
 
     useEffect(() => {
-        fetchBarProducts(selectedBarSupplier); // Carga los productos cuando cambia el proveedor seleccionado
+        // Carga los productos cuando cambia el proveedor seleccionado
+        // selectedBarSupplier puede ser null (si se elige "Todos los Proveedores del Bar") o el ID del proveedor
+        const supplierIdToFetch = selectedBarSupplier === '' ? null : parseInt(selectedBarSupplier);
+        fetchBarProducts(supplierIdToFetch);
     }, [fetchBarProducts, selectedBarSupplier]);
 
 
@@ -81,14 +87,13 @@ function BarSection({ API_BASE_URL }) {
 
             <div className="bar-filters">
                 <h3>Filtrar por Proveedor del Bar:</h3>
-                {barSuppliers.length === 0 ? (
-                    <p>No se encontraron proveedores asociados a la categoría 'Bar'.</p>
+                {barSuppliers.length === 0 && selectedBarSupplier === '' ? (
+                    <p>No se encontraron proveedores marcados como 'Proveedores del Bar'.</p>
                 ) : (
                     <select
-                        value={selectedBarSupplier || ''}
+                        value={selectedBarSupplier} // Usar directamente el estado
                         onChange={(e) => {
-                            const id = e.target.value === '' ? null : parseInt(e.target.value);
-                            setSelectedBarSupplier(id);
+                            setSelectedBarSupplier(e.target.value); // El valor ya será '' o el ID como string
                         }}
                     >
                         <option value="">Todos los Proveedores del Bar</option>
@@ -124,7 +129,10 @@ function BarSection({ API_BASE_URL }) {
                                 <td>{product.unidad}</td>
                                 <td>{product.presentacion}</td>
                                 <td>{product.inventario_actual}</td>
-                                <td>{product.cantidad_solicitada}</td> {/* Mostrar cantidad solicitada */}
+                                {/* Mostrar la cantidad solicitada con el color rojo si es mayor a 0 */}
+                                <td className={product.cantidad_solicitada > 0 ? 'highlight-requested-quantity' : ''}>
+                                    {product.cantidad_solicitada}
+                                </td>
                                 <td>{product.Supplier ? product.Supplier.name : 'N/A'}</td>
                             </tr>
                         ))}
