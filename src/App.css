@@ -1019,10 +1019,16 @@ main h2 {
         min-width: 60px; /* Un mínimo para que no se colapsen demasiado */
     }
 
-    .action-buttons {
-        flex-direction: column;
-        gap: 3px; /* Muy compacto */
-    }
+    .action-button {
+    padding: 3px 6px; /* Reducido para hacer los botones más pequeños */
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.7em; /* Reducido para que el texto quepa mejor */
+    margin: 0; /* Aseguramos que el margen lo maneje el flexbox del contenedor */
+    transition: background-color 0.3s ease;
+    white-space: nowrap;
+}
 
     .action-button {
         font-size: 0.7em;
