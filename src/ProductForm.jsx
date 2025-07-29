@@ -2,14 +2,15 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './ProductForm.css';
 
-// AJUSTE CLAVE: Añadir defaultCategory a las props desestructuradas
+// AJUSTE CLAVE: Añadir 'categories' a las props desestructuradas.
+// 'categories' es la lista de categorías que este componente espera recibir del padre.
 function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancelEdit, API_BASE_URL, categories, defaultCategory }) {
   const initialFormState = {
     referencia_articulo: '',
     descripcion: '',
     unidad: '',
     presentacion: '',
-    category: defaultCategory || '', // AÑADIDO: Usa defaultCategory si está presente
+    category: defaultCategory || '', // Usa defaultCategory si está presente al inicializar
     stock_minimo_base: 0,
     stock_minimo: 0,
     stock_maximo: 0,
@@ -196,14 +197,25 @@ function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancel
             required
             disabled={!!defaultCategory && !productToEdit} // Deshabilita si hay defaultCategory y no se está editando
           >
-            {/* Opción predeterminada */}
+            {/* Opción predeterminada para cuando no hay una categoría por defecto */}
             {!defaultCategory && <option value="">Selecciona una categoría</option>}
             
-            {/* Mapea las categorías. Si hay una defaultCategory, solo muestra esa opción y la selecciona */}
+            {/* Lógica para mostrar categorías:
+                - Si hay una defaultCategory Y NO se está editando un producto,
+                  solo muestra la opción de la defaultCategory.
+                - De lo contrario, mapea TODAS las categorías pasadas por prop.
+                IMPORTANTE: 'categories' debe ser un array, incluso vacío.
+            */}
             {defaultCategory && !productToEdit ? (
-              <option value={defaultCategory}>{categories.find(c => c.value === defaultCategory)?.name || defaultCategory}</option>
+              <option value={defaultCategory}>
+                {/* Busca el nombre de la categoría por su valor, si existe. Si no, muestra el valor. */}
+                {categories.find(c => c.value === defaultCategory)?.name || defaultCategory}
+              </option>
             ) : (
-              categories.map((cat) => (
+              // Aseguramos que 'categories' es un array antes de mapear.
+              // Si 'categories' es undefined o null, esto causaría el error.
+              // Por eso, es CRUCIAL que el componente padre pase un array (incluso vacío) aquí.
+              categories && Array.isArray(categories) && categories.map((cat) => (
                 <option key={cat.value} value={cat.value}>
                   {cat.name}
                 </option>
