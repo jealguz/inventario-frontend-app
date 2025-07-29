@@ -202,8 +202,6 @@ function App() {
       if (isNaN(parsedValue)) {
         alert('Por favor, ingresa un número válido.');
         setEditingCell(null); // Resetear aquí si el valor no es válido
-        // Ya no es necesario un fetch aquí, solo si el valor era válido.
-        // El estado de productos se actualizará al re-renderizar la celda con el valor original.
         return;
       }
 
@@ -436,6 +434,7 @@ function App() {
 
     let matchesCategory = true;
     // Si estamos en la vista de categoría Y la categoría 'Bar' está seleccionada
+    // Este filtro es para el botón "Bar (Inventario)", no para la "Sección del Bar (Nueva)"
     if (currentView === 'category_view' && selectedCategoryNav === 'Bar') {
       matchesCategory = product.category === 'Bar';
     }
@@ -522,8 +521,7 @@ function App() {
           Todos los Productos
         </button>
 
-        {/* Único botón de Categoría "Bar" */}
-        {/* MODIFICADO: Añadir un contenedor para agrupar los botones de Bar */}
+        {/* Botones de Categoría (Bar) y sus Pendientes */}
         <div className="category-group">
           <button
             className={currentView === 'category_view' && selectedCategoryNav === 'Bar' && !showCategoryOrders ? 'nav-button active' : 'nav-button'}
@@ -539,8 +537,6 @@ function App() {
           >
             Bar (Inventario)
           </button>
-          {/* Nuevo botón para "Pendientes de Compra" dentro de la categoría "Bar" */}
-          {/* Este botón solo aparecerá si ya estamos en la vista de categoría 'Bar' (se puede simplificar) */}
           <button
             className={currentView === 'category_view' && selectedCategoryNav === 'Bar' && showCategoryOrders ? 'nav-button sub-category-button active' : 'nav-button sub-category-button'}
             onClick={() => {
@@ -555,8 +551,6 @@ function App() {
             Pendientes Bar
           </button>
         </div>
-        {/* FIN MODIFICADO */}
-
 
         {/* Botón "Productos Pendientes de Compra" (Todos) */}
         <button
@@ -590,7 +584,7 @@ function App() {
           Historial de Movimientos
         </button>
 
-        {/* MODIFICADO: Nuevo botón para la "Sección del Bar" que usa el nuevo componente */}
+        {/* Botón para la "Sección del Bar (Nueva)" */}
         <button
           className={currentView === 'bar_section' ? 'nav-button active' : 'nav-button'}
           onClick={() => {
@@ -605,9 +599,8 @@ function App() {
         >
           Sección del Bar (Nueva)
         </button>
-        {/* FIN MODIFICADO */}
 
-        {/* Botones de Proveedor (Filtrados dinámicamente) */}
+        {/* Botones de Proveedores Dinámicos */}
         {suppliersNavLoading ? (
           <span className="nav-loading">Cargando proveedores...</span>
         ) : suppliersNavError ? (
@@ -615,41 +608,43 @@ function App() {
         ) : (
           suppliersForNav
             .filter(supplier =>
-              // ÚLTIMA MODIFICACIÓN: Lógica de filtrado de proveedores para la barra de navegación
-              // Si estoy en la Sección del Bar, MUESTRA SOLO los proveedores del bar
-              (currentView === 'bar_section' && supplier.isBarSupplier) ||
-              // Si NO estoy en la Sección del Bar, MUESTRA SOLO los proveedores que NO son del bar
-              (currentView !== 'bar_section' && !supplier.isBarSupplier)
+              // MODIFICACIÓN CLAVE AQUÍ:
+              // Si la vista actual es 'bar_section', NO queremos que estos botones aparezcan en la barra principal del App.js,
+              // ya que BarSection tiene su propio selector.
+              // En cualquier otra vista, mostraremos TODOS los proveedores.
+              currentView !== 'bar_section'
             )
             .map(supplier => (
               <button
                 key={supplier.id}
-                // ÚLTIMA MODIFICACIÓN: El botón de proveedor se activa si la vista es 'products' O 'bar_section' y el proveedor está seleccionado
-                className={((currentView === 'products' || currentView === 'bar_section') && selectedSupplierId === supplier.id) ? 'nav-button active' : 'nav-button'}
+                className={currentView === 'products' && selectedSupplierId === supplier.id ? 'nav-button active' : 'nav-button'}
                 onClick={() => {
-                  // ÚLTIMA MODIFICACIÓN: Mantener la vista actual si es 'bar_section', de lo contrario ir a 'products'
-                  setCurrentView(currentView === 'bar_section' ? 'bar_section' : 'products');
+                  setCurrentView('products'); // Siempre ir a la vista de productos general al seleccionar un proveedor
                   setShowProductForm(false);
                   setProductToEdit(null);
-                  setSelectedSupplierId(supplier.id); // Establecer el proveedor seleccionado
+                  setSelectedSupplierId(supplier.id); // Seleccionar el proveedor
                   setSelectedCategoryNav(null); // Deseleccionar cualquier categoría
-                  setSearchTerm('');
-                  setShowCategoryOrders(false);
+                  setSearchTerm(''); // Limpiar el término de búsqueda
+                  setShowCategoryOrders(false); // Asegurarse de que no se muestren órdenes por categoría
+                  setEditingCell(null); // Limpiar estado de edición
+                  setTempCellValue(''); // Limpiar valor temporal
                 }}
               >
                 {supplier.name}
               </button>
             ))
-          )}
+        )}
 
         {/* Botón "Gestión de Proveedores" */}
         <button
           className={currentView === 'suppliers' ? 'nav-button active' : 'nav-button'}
           onClick={() => {
             setCurrentView('suppliers');
-            setSearchTerm('');
+            setShowProductForm(false);
+            setProductToEdit(null);
             setSelectedSupplierId(null);
             setSelectedCategoryNav(null);
+            setSearchTerm('');
             setShowCategoryOrders(false);
           }}
         >
@@ -657,201 +652,357 @@ function App() {
         </button>
       </nav>
 
-      <main>
-        {/* Renderizado condicional para la vista de Productos General / Por Proveedor / Por Categoría */}
-        {/* SIMPLIFICADO: Un solo Fragment que maneja la lógica de ProductForm vs Tabla */}
-        {(currentView === 'products' || currentView === 'category_view') && (
-          <> {/* Fragmento que envuelve toda la sección de productos */}
-            {showProductForm ? (
-              <ProductForm
-                onProductAdded={handleProductAdded}
-                productToEdit={productToEdit}
-                onProductUpdated={handleProductUpdated}
-                onCancelEdit={handleCancelProductEdit}
-                suppliers={suppliersForNav} // Pasa todos los proveedores
-                categories={categories} // Pasamos la lista de categorías simplificada
-                API_BASE_URL={API_BASE_URL}
-                // Preseleccionar categoría si estamos en la vista 'Bar'
-                defaultCategory={currentView === 'category_view' && selectedCategoryNav === 'Bar' ? 'Bar' : null}
-              />
-            ) : (
-              <> {/* Fragmento para la tabla de productos y el botón de añadir */}
-                {!showCategoryOrders && ( // El botón de añadir solo si no estamos en la vista de pendientes
-                  <button className="add-product-button" onClick={() => setShowProductForm(true)}>
-                    Añadir Nuevo Producto
-                  </button>
-                )}
-                <h2>
-                  Lista de Productos
-                  {currentView === 'products' && selectedSupplierId ? `- ${selectedSupplierName}` : ''}
-                  {currentView === 'category_view' && selectedCategoryNav && !showCategoryOrders ? `- ${selectedCategoryNav}` : ''}
-                  {currentView === 'products' && !selectedSupplierId && !selectedCategoryNav ? '- Todos' : ''}
-                  {showCategoryOrders && selectedCategoryNav ? `- Pendientes de Compra: ${selectedCategoryNav}` : ''}
-                </h2>
+      {/* Botón "Nuevo Producto" - Siempre visible */}
+      <button
+        onClick={() => {
+          setShowProductForm(true);
+          setProductToEdit(null);
+        }}
+        className="new-product-button"
+      >
+        Nuevo Producto
+      </button>
 
-                {/* Barra de búsqueda */}
-                <div className="search-bar-container">
-                  <input
-                    type="text"
-                    placeholder="Buscar por referencia o descripción..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="search-input"
-                  />
-                </div>
+      {/* Renderizado Condicional de Vistas y Componentes */}
+      {showProductForm && (
+        <ProductForm
+          API_BASE_URL={API_BASE_URL}
+          productToEdit={productToEdit}
+          onProductAdded={handleProductAdded}
+          onProductUpdated={handleProductUpdated}
+          onCancel={handleCancelProductEdit}
+        />
+      )}
 
-                {/* Mensajes de carga, error o no productos encontrados */}
-                {loading && !message && !error ? (
-                  <p>Cargando productos...</p>
-                ) : error ? (
-                  <p style={{ color: 'red' }}>{error}</p>
-                ) : (showCategoryOrders ? productsToOrderByCategory : filteredProducts).length === 0 ? (
-                  <p>No se encontraron productos {searchTerm ? `con el término "${searchTerm}"` : ''}
-                    {currentView === 'products' && selectedSupplierId ? ` para ${selectedSupplierName}` : ''}
-                    {currentView === 'category_view' && selectedCategoryNav && !showCategoryOrders ? ` en la categoría "${selectedCategoryNav}"` : ''}
-                    {showCategoryOrders && selectedCategoryNav ? ` pendientes de compra en la categoría "${selectedCategoryNav}"` : ''}
-                    . ¡Añade algunos!</p>
-                ) : (
-                  // Tabla de productos
-                  <table className="inventory-table">
-                    <thead>
-                      <tr>
-                        <th>Ref. Artículo</th>
-                        <th>Descripción</th>
-                        <th>Unidad</th>
-                        <th>Presentación</th>
-                        <th>Categoría</th> {/* Nueva columna para categoría */}
-                        <th>Stock Mínimo Base</th>
-                        <th>Stock Mínimo</th>
-                        <th>Stock Máximo</th>
-                        <th>Inventario Actual</th>
-                        <th>Cantidad Solicitada</th>
-                        <th>Proveedor</th>
-                        <th>Acciones</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(showCategoryOrders && selectedCategoryNav === 'Bar' ? productsToOrderByCategory : filteredProducts).map((product) => (
-                        <tr key={product.id} className={product.inventario_actual <= product.stock_minimo ? 'low-stock' : ''}>
-                          <td>{product.referencia_articulo}</td>
-                          <td>{product.descripcion}</td>
-                          <td>{product.unidad}</td>
-                          <td>{product.presentacion}</td>
-                          <td>{product.category}</td> {/* Mostrar la categoría */}
-                          <td>{product.stock_minimo_base}</td>
-                          <td
-                            onDoubleClick={() => handleDoubleClick(product.id, 'stock_minimo', product.stock_minimo)}
-                            className="editable-cell"
-                          >
-                            {editingCell && editingCell.productId === product.id && editingCell.fieldName === 'stock_minimo' ? (
-                              <input
-                                type="number"
-                                value={tempCellValue}
-                                onChange={handleChange} // Usa la función handleChange definida
-                                onBlur={() => handleBlur(product.id, 'stock_minimo')}
-                                onKeyDown={(e) => handleKeyDown(e, product.id, 'stock_minimo')}
-                                autoFocus
-                              />
-                            ) : (
-                              product.stock_minimo
-                            )}
-                          </td>
-                          <td>{product.stock_maximo}</td>
-                          <td
-                            onDoubleClick={() => handleDoubleClick(product.id, 'inventario_actual', product.inventario_actual)}
-                            className="editable-cell"
-                          >
-                            {editingCell && editingCell.productId === product.id && editingCell.fieldName === 'inventario_actual' ? (
-                              <input
-                                type="number"
-                                value={tempCellValue}
-                                onChange={handleChange} // Usa la función handleChange definida
-                                onBlur={() => handleBlur(product.id, 'inventario_actual')}
-                                onKeyDown={(e) => handleKeyDown(e, product.id, 'inventario_actual')}
-                                autoFocus
-                              />
-                            ) : (
-                              product.inventario_actual
-                            )}
-                          </td>
-                          <td className={product.cantidad_solicitada > 0 ? 'highlight-requested-quantity' : ''}>
-                            {product.cantidad_solicitada}
-                          </td>
-                          <td>{product.Supplier ? product.Supplier.name : 'N/A'}</td>
-                          <td className="actions-cell">
-                            <button className="action-button edit-button" onClick={() => handleEditProduct(product)}>Editar</button>
-                            <button className="action-button delete-button" onClick={() => handleDeleteProduct(product.id)}>Eliminar</button>
-                            <button className="action-button baja-button" onClick={() => openBajaModal(product)}>Baja</button>
-                            <button className="action-button danado-button" onClick={() => openDanadoModal(product)}>Dañado</button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </>
-            )}
-          </>
-        )}
-
-        {/* Renderizado condicional para la vista de "Productos Pendientes de Compra" (Todos) */}
-        {currentView === 'products_to_order' && (
-          <div className="products-to-order-section">
-            <h2>Productos Pendientes de Compra ({productsToOrder.length})</h2>
-            {loading && <p>Cargando productos...</p>}
-            {error && <p style={{ color: 'red' }}>{error}</p>}
-            {!loading && !error && productsToOrder.length === 0 ? (
-              <p>¡No hay productos pendientes de compra en este momento!</p>
-            ) : (
-              <p>Estos son los productos que necesitan ser solicitados a sus proveedores:</p>
-            )}
-            {!loading && !error && productsToOrder.length > 0 && (
-              <table className="inventory-table order-table">
-                <thead>
-                  <tr>
-                    <th>Ref. Artículo</th>
-                    <th>Descripción</th>
-                    <th>Cantidad a Solicitar</th>
-                    <th>Unidad</th>
-                    <th>Presentación</th>
-                    <th>Categoría</th>
-                    <th>Proveedor</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {productsToOrder.map(product => (
-                    <tr key={product.id}>
-                      <td>{product.referencia_articulo}</td>
-                      <td>{product.descripcion}</td>
-                      <td>{product.cantidad_solicitada}</td>
-                      <td>{product.unidad}</td>
-                      <td>{product.presentacion}</td>
-                      <td>{product.category}</td>
-                      <td>{product.Supplier ? product.Supplier.name : 'N/A'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+      {/* Vista de Productos y sus Filtros */}
+      {currentView === 'products' && !showProductForm && (
+        <>
+          <h2>Lista de productos - {selectedSupplierName}</h2>
+          <div className="search-bar-container">
+            <input
+              type="text"
+              placeholder="Buscar por referencia o descripción..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="search-input"
+            />
           </div>
-        )}
+          {loading ? (
+            <p>Cargando productos...</p>
+          ) : error ? (
+            <p className="error-message">{error}</p>
+          ) : filteredProducts.length === 0 ? (
+            <p>No se encontraron productos {searchTerm ? `con el término "${searchTerm}"` : ''}{selectedSupplierId ? ` para ${selectedSupplierName}` : ''}.</p>
+          ) : (
+            <table className="inventory-table">
+              <thead>
+                <tr>
+                  <th>Ref. Artículo</th>
+                  <th>Descripción</th>
+                  <th>Unidad</th>
+                  <th>Presentación</th>
+                  <th>Categoría</th>
+                  <th>Stock Mínimo Base</th>
+                  <th>Stock Mínimo</th>
+                  <th>Stock Máximo</th>
+                  <th>Inventario Actual</th>
+                  <th>Cantidad Solicitada</th>
+                  <th>Proveedor</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredProducts.map((product) => (
+                  <tr key={product.id} className={product.inventario_actual <= product.stock_minimo ? 'low-stock' : ''}>
+                    <td>{product.referencia_articulo}</td>
+                    <td>{product.descripcion}</td>
+                    <td>{product.unidad}</td>
+                    <td>{product.presentacion}</td>
+                    <td>{product.category}</td>
+                    <td>{product.stock_minimo_base}</td>
+                    <td
+                      onDoubleClick={() => handleDoubleClick(product.id, 'stock_minimo', product.stock_minimo)}
+                      className="editable-cell"
+                    >
+                      {editingCell && editingCell.productId === product.id && editingCell.fieldName === 'stock_minimo' ? (
+                        <input
+                          type="number"
+                          value={tempCellValue}
+                          onChange={handleChange}
+                          onBlur={() => handleBlur(product.id, 'stock_minimo')}
+                          onKeyDown={(e) => handleKeyDown(e, product.id, 'stock_minimo')}
+                          autoFocus
+                        />
+                      ) : (
+                        product.stock_minimo
+                      )}
+                    </td>
+                    <td>{product.stock_maximo}</td>
+                    <td
+                      onDoubleClick={() => handleDoubleClick(product.id, 'inventario_actual', product.inventario_actual)}
+                      className="editable-cell"
+                    >
+                      {editingCell && editingCell.productId === product.id && editingCell.fieldName === 'inventario_actual' ? (
+                        <input
+                          type="number"
+                          value={tempCellValue}
+                          onChange={handleChange}
+                          onBlur={() => handleBlur(product.id, 'inventario_actual')}
+                          onKeyDown={(e) => handleKeyDown(e, product.id, 'inventario_actual')}
+                          autoFocus
+                        />
+                      ) : (
+                        product.inventario_actual
+                      )}
+                    </td>
+                    <td className={product.cantidad_solicitada > 0 ? 'highlight-requested-quantity' : ''}>
+                      {product.cantidad_solicitada}
+                    </td>
+                    <td>{product.Supplier ? product.Supplier.name : 'N/A'}</td>
+                    <td className="actions-cell">
+                      <button className="action-button edit-button" onClick={() => handleEditProduct(product)}>Editar</button>
+                      <button className="action-button delete-button" onClick={() => handleDeleteProduct(product.id)}>Eliminar</button>
+                      <button className="action-button baja-button" onClick={() => openBajaModal(product)}>Baja</button>
+                      <button className="action-button danado-button" onClick={() => openDanadoModal(product)}>Dañado</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      )}
 
-        {/* Renderizado condicional para la vista de "Gestión de Proveedores" */}
-        {currentView === 'suppliers' && (
-          <SupplierList onSupplierChange={fetchSuppliersForNav} API_BASE_URL={API_BASE_URL} />
-        )}
+      {/* Vista de Categoría (Bar) */}
+      {currentView === 'category_view' && !showProductForm && !showCategoryOrders && selectedCategoryNav === 'Bar' && (
+        <>
+          <h2>Inventario de {selectedCategoryName}</h2>
+          <div className="search-bar-container">
+            <input
+              type="text"
+              placeholder="Buscar por referencia o descripción..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="search-input"
+            />
+          </div>
+          {loading ? (
+            <p>Cargando productos de {selectedCategoryName}...</p>
+          ) : error ? (
+            <p className="error-message">{error}</p>
+          ) : filteredProducts.length === 0 ? (
+            <p>No se encontraron productos de la categoría '{selectedCategoryName}' {searchTerm ? `con el término "${searchTerm}"` : ''}.</p>
+          ) : (
+            <table className="inventory-table">
+              <thead>
+                <tr>
+                  <th>Ref. Artículo</th>
+                  <th>Descripción</th>
+                  <th>Unidad</th>
+                  <th>Presentación</th>
+                  <th>Categoría</th>
+                  <th>Stock Mínimo Base</th>
+                  <th>Stock Mínimo</th>
+                  <th>Stock Máximo</th>
+                  <th>Inventario Actual</th>
+                  <th>Cantidad Solicitada</th>
+                  <th>Proveedor</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredProducts.map((product) => (
+                  <tr key={product.id} className={product.inventario_actual <= product.stock_minimo ? 'low-stock' : ''}>
+                    <td>{product.referencia_articulo}</td>
+                    <td>{product.descripcion}</td>
+                    <td>{product.unidad}</td>
+                    <td>{product.presentacion}</td>
+                    <td>{product.category}</td>
+                    <td>{product.stock_minimo_base}</td>
+                    <td
+                      onDoubleClick={() => handleDoubleClick(product.id, 'stock_minimo', product.stock_minimo)}
+                      className="editable-cell"
+                    >
+                      {editingCell && editingCell.productId === product.id && editingCell.fieldName === 'stock_minimo' ? (
+                        <input
+                          type="number"
+                          value={tempCellValue}
+                          onChange={handleChange}
+                          onBlur={() => handleBlur(product.id, 'stock_minimo')}
+                          onKeyDown={(e) => handleKeyDown(e, product.id, 'stock_minimo')}
+                          autoFocus
+                        />
+                      ) : (
+                        product.stock_minimo
+                      )}
+                    </td>
+                    <td>{product.stock_maximo}</td>
+                    <td
+                      onDoubleClick={() => handleDoubleClick(product.id, 'inventario_actual', product.inventario_actual)}
+                      className="editable-cell"
+                    >
+                      {editingCell && editingCell.productId === product.id && editingCell.fieldName === 'inventario_actual' ? (
+                        <input
+                          type="number"
+                          value={tempCellValue}
+                          onChange={handleChange}
+                          onBlur={() => handleBlur(product.id, 'inventario_actual')}
+                          onKeyDown={(e) => handleKeyDown(e, product.id, 'inventario_actual')}
+                          autoFocus
+                        />
+                      ) : (
+                        product.inventario_actual
+                      )}
+                    </td>
+                    <td className={product.cantidad_solicitada > 0 ? 'highlight-requested-quantity' : ''}>
+                      {product.cantidad_solicitada}
+                    </td>
+                    <td>{product.Supplier ? product.Supplier.name : 'N/A'}</td>
+                    <td className="actions-cell">
+                      <button className="action-button edit-button" onClick={() => handleEditProduct(product)}>Editar</button>
+                      <button className="action-button delete-button" onClick={() => handleDeleteProduct(product.id)}>Eliminar</button>
+                      <button className="action-button baja-button" onClick={() => openBajaModal(product)}>Baja</button>
+                      <button className="action-button danado-button" onClick={() => openDanadoModal(product)}>Dañado</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      )}
 
-        {/* Renderizado condicional para la vista de "Historial de Movimientos" */}
-        {currentView === 'history' && (
-          <InventoryHistory API_BASE_URL={API_BASE_URL} />
-        )}
+      {/* Vista de Productos Pendientes de Compra (Todos) */}
+      {currentView === 'products_to_order' && !showProductForm && (
+        <>
+          <h2>Productos Pendientes de Compra (Todos)</h2>
+          <p>Esta tabla muestra todos los productos cuya 'Cantidad Solicitada' es mayor a 0.</p>
+          {loading ? (
+            <p>Cargando productos pendientes de compra...</p>
+          ) : error ? (
+            <p className="error-message">{error}</p>
+          ) : productsToOrder.length === 0 ? (
+            <p>No hay productos pendientes de compra en este momento.</p>
+          ) : (
+            <table className="inventory-table">
+              <thead>
+                <tr>
+                  <th>Ref. Artículo</th>
+                  <th>Descripción</th>
+                  <th>Unidad</th>
+                  <th>Presentación</th>
+                  <th>Categoría</th>
+                  <th>Stock Mínimo Base</th>
+                  <th>Stock Mínimo</th>
+                  <th>Stock Máximo</th>
+                  <th>Inventario Actual</th>
+                  <th>Cantidad Solicitada</th>
+                  <th>Proveedor</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {productsToOrder.map((product) => (
+                  <tr key={product.id} className="low-stock"> {/* Siempre resaltado */}
+                    <td>{product.referencia_articulo}</td>
+                    <td>{product.descripcion}</td>
+                    <td>{product.unidad}</td>
+                    <td>{product.presentacion}</td>
+                    <td>{product.category}</td>
+                    <td>{product.stock_minimo_base}</td>
+                    <td>{product.stock_minimo}</td>
+                    <td>{product.stock_maximo}</td>
+                    <td>{product.inventario_actual}</td>
+                    <td className="highlight-requested-quantity">
+                      {product.cantidad_solicitada}
+                    </td>
+                    <td>{product.Supplier ? product.Supplier.name : 'N/A'}</td>
+                    <td className="actions-cell">
+                      <button className="action-button edit-button" onClick={() => handleEditProduct(product)}>Editar</button>
+                      <button className="action-button baja-button" onClick={() => openBajaModal(product)}>Baja</button>
+                      <button className="action-button danado-button" onClick={() => openDanadoModal(product)}>Dañado</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      )}
 
-        {/* NUEVO: Renderizado condicional para la sección del Bar (el nuevo componente) */}
-        {currentView === 'bar_section' && (
-          <BarSection API_BASE_URL={API_BASE_URL} />
-        )}
-        {/* FIN NUEVO */}
-      </main>
+      {/* Vista de Productos Pendientes de Compra (Por Categoría: Bar) */}
+      {currentView === 'category_view' && showCategoryOrders && selectedCategoryNav === 'Bar' && !showProductForm && (
+        <>
+          <h2>Pendientes de Compra - {selectedCategoryName}</h2>
+          <p>Esta tabla muestra los productos de la categoría '{selectedCategoryName}' cuya 'Cantidad Solicitada' es mayor a 0.</p>
+          {loading ? (
+            <p>Cargando productos pendientes de compra de {selectedCategoryName}...</p>
+          ) : error ? (
+            <p className="error-message">{error}</p>
+          ) : productsToOrderByCategory.length === 0 ? (
+            <p>No hay productos de la categoría '{selectedCategoryName}' pendientes de compra en este momento.</p>
+          ) : (
+            <table className="inventory-table">
+              <thead>
+                <tr>
+                  <th>Ref. Artículo</th>
+                  <th>Descripción</th>
+                  <th>Unidad</th>
+                  <th>Presentación</th>
+                  <th>Categoría</th>
+                  <th>Stock Mínimo Base</th>
+                  <th>Stock Mínimo</th>
+                  <th>Stock Máximo</th>
+                  <th>Inventario Actual</th>
+                  <th>Cantidad Solicitada</th>
+                  <th>Proveedor</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {productsToOrderByCategory.map((product) => (
+                  <tr key={product.id} className="low-stock"> {/* Siempre resaltado */}
+                    <td>{product.referencia_articulo}</td>
+                    <td>{product.descripcion}</td>
+                    <td>{product.unidad}</td>
+                    <td>{product.presentacion}</td>
+                    <td>{product.category}</td>
+                    <td>{product.stock_minimo_base}</td>
+                    <td>{product.stock_minimo}</td>
+                    <td>{product.stock_maximo}</td>
+                    <td>{product.inventario_actual}</td>
+                    <td className="highlight-requested-quantity">
+                      {product.cantidad_solicitada}
+                    </td>
+                    <td>{product.Supplier ? product.Supplier.name : 'N/A'}</td>
+                    <td className="actions-cell">
+                      <button className="action-button edit-button" onClick={() => handleEditProduct(product)}>Editar</button>
+                      <button className="action-button baja-button" onClick={() => openBajaModal(product)}>Baja</button>
+                      <button className="action-button danado-button" onClick={() => openDanadoModal(product)}>Dañado</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      )}
+
+      {/* Vista de Historial de Movimientos */}
+      {currentView === 'history' && !showProductForm && (
+        <InventoryHistory API_BASE_URL={API_BASE_URL} />
+      )}
+
+      {/* Vista de Gestión de Proveedores */}
+      {currentView === 'suppliers' && !showProductForm && (
+        <SupplierList API_BASE_URL={API_BASE_URL} fetchSuppliers={fetchSuppliersForNav} />
+      )}
+
+      {/* NUEVO: Renderizar el componente BarSection */}
+      {currentView === 'bar_section' && (
+        <BarSection API_BASE_URL={API_BASE_URL} />
+      )}
+
 
       {/* MODAL PARA DAR DE BAJA */}
       {showBajaModal && selectedProductForAction && (
