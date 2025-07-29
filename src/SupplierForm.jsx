@@ -10,26 +10,38 @@ function SupplierForm({ onSupplierAdded, supplierToEdit, onSupplierUpdated, onCa
   const initialFormState = {
     name: '',
     contact_info: '',
+    isBarSupplier: false, // <-- AÑADIDO: Nuevo campo para el estado inicial
   };
 
+  // Ajusta la inicialización del estado: si hay supplierToEdit, usa sus datos, de lo contrario, usa initialFormState
   const [formData, setFormData] = useState(supplierToEdit || initialFormState);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
+  // Efecto para actualizar el formulario cuando 'supplierToEdit' cambia (para modo edición)
   useEffect(() => {
     if (supplierToEdit) {
-      setFormData(supplierToEdit);
+      // Al editar, asegúrate de que isBarSupplier se cargue correctamente
+      setFormData({
+        name: supplierToEdit.name || '',
+        contact_info: supplierToEdit.contact_info || '',
+        isBarSupplier: supplierToEdit.isBarSupplier || false, // Asegura que se inicialice a false si es undefined/null
+      });
     } else {
-      setFormData(initialFormState);
+      setFormData(initialFormState); // Reinicia el formulario para un nuevo proveedor
     }
+    // Limpia mensajes al cambiar de modo
+    setMessage('');
+    setError('');
   }, [supplierToEdit]);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData({
-      ...formData,
-      [name]: value,
-    });
+    const { name, value, type, checked } = e.target;
+    setFormData(prevData => ({
+      ...prevData,
+      // Si el input es un checkbox, usa 'checked'; de lo contrario, usa 'value'
+      [name]: type === 'checkbox' ? checked : value,
+    }));
   };
 
   const handleSubmit = async (e) => {
@@ -37,15 +49,21 @@ function SupplierForm({ onSupplierAdded, supplierToEdit, onSupplierUpdated, onCa
     setMessage('');
     setError('');
 
+    // Validación básica
+    if (!formData.name.trim()) {
+      setError('El nombre del proveedor es requerido.');
+      return;
+    }
+
     try {
       let response;
       if (supplierToEdit) {
-        // AJUSTE AQUÍ: Usando API_BASE_URL para PUT
+        // Enviar todos los datos del formulario, incluyendo isBarSupplier
         response = await axios.put(`${API_BASE_URL}/api/suppliers/${supplierToEdit.id}`, formData);
         if (onSupplierUpdated) onSupplierUpdated(response.data);
         setMessage('Proveedor actualizado con éxito!');
       } else {
-        // AJUSTE AQUÍ: Usando API_BASE_URL para POST
+        // Enviar todos los datos del formulario, incluyendo isBarSupplier
         response = await axios.post(`${API_BASE_URL}/api/suppliers`, formData);
         if (onSupplierAdded) onSupplierAdded(response.data);
         setMessage('Proveedor añadido con éxito!');
@@ -55,8 +73,13 @@ function SupplierForm({ onSupplierAdded, supplierToEdit, onSupplierUpdated, onCa
     } catch (err) {
       console.error("Error al guardar el proveedor:", err.response ? err.response.data : err.message);
       setError(err.response && err.response.data && err.response.data.error
-                  ? err.response.data.error
-                  : 'Error al guardar el proveedor.');
+                      ? err.response.data.error
+                      : 'Error al guardar el proveedor.');
+    } finally {
+      setTimeout(() => {
+        setMessage('');
+        setError('');
+      }, 3000);
     }
   };
 
@@ -85,6 +108,18 @@ function SupplierForm({ onSupplierAdded, supplierToEdit, onSupplierUpdated, onCa
             value={formData.contact_info || ''}
             onChange={handleChange}
           />
+        </div>
+
+        {/* NUEVO CAMPO: Checkbox para isBarSupplier */}
+        <div className="form-group checkbox-group">
+          <input
+            type="checkbox"
+            id="isBarSupplier"
+            name="isBarSupplier"
+            checked={formData.isBarSupplier} // Controlado por el estado
+            onChange={handleChange} // Manejado por handleChange
+          />
+          <label htmlFor="isBarSupplier">Es proveedor del Bar</label>
         </div>
 
         <button type="submit" className="submit-button">
