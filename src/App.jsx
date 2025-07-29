@@ -658,18 +658,10 @@ function App() {
 
       <main>
         {/* Renderizado condicional para la vista de Productos General / Por Proveedor / Por Categoría */}
-        {/* MODIFICADO: Excluir 'bar_section' de aquí, ya que tendrá su propio componente */}
+        {/* SIMPLIFICADO: Un solo Fragment que maneja la lógica de ProductForm vs Tabla */}
         {(currentView === 'products' || currentView === 'category_view') && (
-          <>
-            {/* Botón para añadir nuevo producto (oculto si el formulario está abierto o en vista de pendientes por categoría) */}
-            {!showProductForm && !showCategoryOrders && (
-              <button className="add-product-button" onClick={() => setShowProductForm(true)}>
-                Añadir Nuevo Producto
-              </button>
-            )}
-
-            {/* Formulario de Producto (visible para añadir/editar) */}
-            {showProductForm && (
+          <> {/* Fragmento que envuelve toda la sección de productos */}
+            {showProductForm ? (
               <ProductForm
                 onProductAdded={handleProductAdded}
                 productToEdit={productToEdit}
@@ -681,11 +673,13 @@ function App() {
                 // Preseleccionar categoría si estamos en la vista 'Bar'
                 defaultCategory={currentView === 'category_view' && selectedCategoryNav === 'Bar' ? 'Bar' : null}
               />
-            )}
-
-            {/* Tabla de Productos (visible solo si el formulario no está abierto) */}
-            {!showProductForm && (
-              <>
+            ) : (
+              <> {/* Fragmento para la tabla de productos y el botón de añadir */}
+                {!showCategoryOrders && ( // El botón de añadir solo si no estamos en la vista de pendientes
+                  <button className="add-product-button" onClick={() => setShowProductForm(true)}>
+                    Añadir Nuevo Producto
+                  </button>
+                )}
                 <h2>
                   Lista de Productos
                   {currentView === 'products' && selectedSupplierId ? `- ${selectedSupplierName}` : ''}
