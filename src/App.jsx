@@ -621,11 +621,11 @@ function App() {
             .map(supplier => (
               <button
                 key={supplier.id}
-                // Active si currentView es 'products' Y este proveedor está seleccionado
-                // (Esto es para cuando no estás en la vista del bar y seleccionas un proveedor específico)
-                className={currentView === 'products' && selectedSupplierId === supplier.id ? 'nav-button active' : 'nav-button'}
+                // MODIFICADO: El botón de proveedor se activa si la vista es 'products' O 'bar_section' y el proveedor está seleccionado
+                className={((currentView === 'products' || currentView === 'bar_section') && selectedSupplierId === supplier.id) ? 'nav-button active' : 'nav-button'}
                 onClick={() => {
-                  setCurrentView('products'); // Al seleccionar un proveedor, ir a la vista general de productos
+                  // MODIFICADO: Mantener la vista actual si es 'bar_section', de lo contrario ir a 'products'
+                  setCurrentView(currentView === 'bar_section' ? 'bar_section' : 'products');
                   setShowProductForm(false);
                   setProductToEdit(null);
                   setSelectedSupplierId(supplier.id); // Establecer el proveedor seleccionado
