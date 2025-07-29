@@ -612,19 +612,21 @@ function App() {
         ) : suppliersNavError ? (
           <span className="nav-error">Error al cargar proveedores.</span>
         ) : (
-          // MODIFICADO: Lógica de filtrado de proveedores para la barra de navegación
           suppliersForNav
             .filter(supplier =>
-              (currentView === 'bar_section' && supplier.isBarSupplier) ||     // Si estoy en la Sección del Bar, MUESTRA SOLO los proveedores del bar
-              (currentView !== 'bar_section' && !supplier.isBarSupplier)       // Si NO estoy en la Sección del Bar, MUESTRA SOLO los proveedores que NO son del bar
+              // ÚLTIMA MODIFICACIÓN: Lógica de filtrado de proveedores para la barra de navegación
+              // Si estoy en la Sección del Bar, MUESTRA SOLO los proveedores del bar
+              (currentView === 'bar_section' && supplier.isBarSupplier) ||
+              // Si NO estoy en la Sección del Bar, MUESTRA SOLO los proveedores que NO son del bar
+              (currentView !== 'bar_section' && !supplier.isBarSupplier)
             )
             .map(supplier => (
               <button
                 key={supplier.id}
-                // MODIFICADO: El botón de proveedor se activa si la vista es 'products' O 'bar_section' y el proveedor está seleccionado
+                // ÚLTIMA MODIFICACIÓN: El botón de proveedor se activa si la vista es 'products' O 'bar_section' y el proveedor está seleccionado
                 className={((currentView === 'products' || currentView === 'bar_section') && selectedSupplierId === supplier.id) ? 'nav-button active' : 'nav-button'}
                 onClick={() => {
-                  // MODIFICADO: Mantener la vista actual si es 'bar_section', de lo contrario ir a 'products'
+                  // ÚLTIMA MODIFICACIÓN: Mantener la vista actual si es 'bar_section', de lo contrario ir a 'products'
                   setCurrentView(currentView === 'bar_section' ? 'bar_section' : 'products');
                   setShowProductForm(false);
                   setProductToEdit(null);
