@@ -42,9 +42,9 @@ function App() {
     const [showCategoryOrders, setShowCategoryOrders] = useState(false);
 
     console.log('App.jsx - Definición inicial de categories:', [
-    { name: 'Bar', value: 'Bar' },
-    { name: 'Cocina', value: 'Cocina' },
-]);
+        { name: 'Bar', value: 'Bar' },
+        { name: 'Cocina', value: 'Cocina' },
+    ]);
 
     // MODIFICACIÓN CLAVE: Solo la categoría "Bar"
     // ¡Importante! Aquí solo tienes 'Bar'. Si en el futuro añades más categorías, esta lista crecerá.
@@ -806,11 +806,15 @@ function App() {
             {/* Renderizado Condicional de Vistas y Componentes */}
             {showProductForm && (
                 <ProductForm
-                    API_BASE_URL={API_BASE_URL}
-                    productToEdit={productToEdit}
                     onProductAdded={handleProductAdded}
+                    productToEdit={productToEdit}
                     onProductUpdated={handleProductUpdated}
-                    onCancel={handleCancelProductEdit}
+                    onCancelEdit={handleCancelProductEdit}
+                    API_BASE_URL={API_BASE_URL}
+                    // ¡¡¡FALTA ESTA LÍNEA!!!
+                    categories={categories}
+                    // ¡¡¡Y POSIBLEMENTE ESTA OTRA!!!
+                    defaultCategory={selectedCategoryNav}
                 />
             )}
 
