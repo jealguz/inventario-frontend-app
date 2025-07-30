@@ -5,6 +5,10 @@ import './ProductForm.css';
 // AJUSTE CLAVE: Añadir 'categories' a las props desestructuradas.
 // 'categories' es la lista de categorías que este componente espera recibir del padre.
 function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancelEdit, API_BASE_URL, categories, defaultCategory }) {
+    console.log('ProductForm.jsx - PROPS RECIBIDAS:');
+  console.log('  categories:', categories);
+  console.log('  defaultCategory:', defaultCategory);
+  
   const initialFormState = {
     referencia_articulo: '',
     descripcion: '',
