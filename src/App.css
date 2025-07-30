@@ -147,7 +147,7 @@
 }
 
 .edit-button:hover {
-    background-color: #e0a800;
+    background-color: #1cddeb;
 }
 
 .delete-button {
@@ -161,7 +161,7 @@
 
 /* Nuevos botones para "Dar de Baja" y "Dañado" */
 .baja-button {
-    background-color: #6c757d; /* Gris */
+    background-color: #447fb3; /* Gris */
     color: white;
 }
 
@@ -170,7 +170,7 @@
 }
 
 .danado-button {
-    background-color: #ff8c00; /* Naranja */
+    background-color: #facb92; /* Naranja */
     color: white;
 }
 
