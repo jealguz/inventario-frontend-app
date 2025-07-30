@@ -783,6 +783,14 @@ function App() {
                     console.log('UI: Clic en "Nuevo Producto". Abriendo formulario.');
                     setShowProductForm(true);
                     setProductToEdit(null);
+                    setSelectedCategoryNav(null); // <--- ¡Añade esta línea aquí!
+                    // Opcional: También podrías querer resetear otros estados relacionados con filtros
+                    setSelectedSupplierId(null);
+                    setSearchTerm('');
+                    setCurrentView('products'); // Asegura que la vista principal sea la de productos
+                    setShowCategoryOrders(false);
+                    setEditingCell(null);
+                    setTempCellValue('');
                 }}
                 className="new-product-button"
             >
