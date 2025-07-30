@@ -45,6 +45,7 @@ function App() {
     // ¡Importante! Aquí solo tienes 'Bar'. Si en el futuro añades más categorías, esta lista crecerá.
     const categories = [
         { name: 'Bar', value: 'Bar' },
+        { name: 'Cocina', value: 'Cocina' },
     ];
 
     // --- Funciones de Fetch de Datos ---

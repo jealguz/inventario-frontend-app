@@ -195,7 +195,7 @@ function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancel
             value={formData.category}
             onChange={handleChange}
             required
-            disabled={!!defaultCategory && !productToEdit} // Deshabilita si hay defaultCategory y no se está editando
+            //disabled={!!defaultCategory && !productToEdit} // Deshabilita si hay defaultCategory y no se está editando
           >
             {/* Opción predeterminada para cuando no hay una categoría por defecto */}
             {!defaultCategory && <option value="">Selecciona una categoría</option>}
