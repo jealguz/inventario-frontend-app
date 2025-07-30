@@ -181,17 +181,17 @@ button:disabled {
 /* Botones de acción en tabla */
 .action-buttons {
     display: flex;
-    gap: 3px; /* Reducido para que estén más juntos */
+    gap: 3px; /* Se mantuvo el valor de 3px para un espacio compacto */
     justify-content: center;
     flex-wrap: wrap;
 }
 
 .action-button {
-    padding: 3px 6px; /* Reducido para hacer los botones más pequeños */
+    padding: 2px 5px; /* MODIFICADO: Reducido para hacer los botones más pequeños */
     border: none;
-    border-radius: 3px; /* Reducido */
+    border-radius: 3px; /* Se mantuvo el valor de 3px */
     cursor: pointer;
-    font-size: 0.65em; /* Más pequeño para que el texto quepa mejor */
+    font-size: 0.6em; /* MODIFICADO: Más pequeño para que el texto quepa mejor */
     margin: 0;
     transition: background-color 0.3s ease;
     white-space: nowrap;
@@ -993,8 +993,8 @@ main h2 {
     }
 
     .action-button {
-        padding: 2px 4px; /* Aún más reducido */
-        font-size: 0.6em; /* Aún más pequeño */
+        padding: 2px 4px; /* MODIFICADO: Aún más reducido */
+        font-size: 0.6em; /* MODIFICADO: Aún más pequeño */
     }
 
     .modal-content {
