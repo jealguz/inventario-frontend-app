@@ -195,32 +195,18 @@ function ProductForm({ onProductAdded, productToEdit, onProductUpdated, onCancel
             value={formData.category}
             onChange={handleChange}
             required
-            //disabled={!!defaultCategory && !productToEdit} // Deshabilita si hay defaultCategory y no se está editando
+            // Comentado para que el campo de categoría esté siempre activo y editable
+            // disabled={!!defaultCategory && !productToEdit}
           >
-            {/* Opción predeterminada para cuando no hay una categoría por defecto */}
-            {!defaultCategory && <option value="">Selecciona una categoría</option>}
-            
-            {/* Lógica para mostrar categorías:
-                - Si hay una defaultCategory Y NO se está editando un producto,
-                  solo muestra la opción de la defaultCategory.
-                - De lo contrario, mapea TODAS las categorías pasadas por prop.
-                IMPORTANTE: 'categories' debe ser un array, incluso vacío.
-            */}
-            {defaultCategory && !productToEdit ? (
-              <option value={defaultCategory}>
-                {/* Busca el nombre de la categoría por su valor, si existe. Si no, muestra el valor. */}
-                {categories.find(c => c.value === defaultCategory)?.name || defaultCategory}
+            {/* Siempre muestra la opción "Selecciona una categoría" */}
+            <option value="">Selecciona una categoría</option>
+
+            {/* Siempre mapea TODAS las categorías disponibles */}
+            {categories && Array.isArray(categories) && categories.map((cat) => (
+              <option key={cat.value} value={cat.value}>
+                {cat.name}
               </option>
-            ) : (
-              // Aseguramos que 'categories' es un array antes de mapear.
-              // Si 'categories' es undefined o null, esto causaría el error.
-              // Por eso, es CRUCIAL que el componente padre pase un array (incluso vacío) aquí.
-              categories && Array.isArray(categories) && categories.map((cat) => (
-                <option key={cat.value} value={cat.value}>
-                  {cat.name}
-                </option>
-              ))
-            )}
+            ))}
           </select>
         </div>
 
