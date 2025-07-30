@@ -41,6 +41,11 @@ function App() {
     // ESTADO PARA "Pendientes de Compra por Categoría"
     const [showCategoryOrders, setShowCategoryOrders] = useState(false);
 
+    console.log('App.jsx - Definición inicial de categories:', [
+    { name: 'Bar', value: 'Bar' },
+    { name: 'Cocina', value: 'Cocina' },
+]);
+
     // MODIFICACIÓN CLAVE: Solo la categoría "Bar"
     // ¡Importante! Aquí solo tienes 'Bar'. Si en el futuro añades más categorías, esta lista crecerá.
     const categories = [
